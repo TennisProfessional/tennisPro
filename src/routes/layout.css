@@ -19,3 +19,33 @@
 	font-weight: inherit;
 	letter-spacing: inherit;
 }
+@theme static {
+	--color-court-900: #12301f;
+	--color-court-800: #193d29;
+	--color-court-700: #1e482f;
+	--color-chalk: #f0ebdd;
+	--color-chalk-2: #c3cbbb;
+	--color-chalk-3: #a7b3a4;
+	--color-optic: #d4f04a;
+
+	--color-forehand: #8a9e1c;
+	--color-backhand: #3d84cc;
+	--color-serve: #d0683c;
+	--color-volley: #9a6fd6;
+
+	--font-display: 'Playfair Display', serif;
+}
+
+.card {
+	border: 1px solid rgb(240 235 221 / 0.09);
+	border-radius: 14px;
+	background: var(--color-court-900);
+}
+
+.eyebrow {
+	font-family: 'Inter', sans-serif;
+	font-size: 11px;
+	letter-spacing: 2.2px;
+	text-transform: uppercase;
+	color: var(--color-chalk-3);
+}
