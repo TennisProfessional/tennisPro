@@ -28,7 +28,7 @@
 	<title>Library · TennisPro</title>
 </svelte:head>
 
-<div class="page">
+<div class="panel wide page">
 	<div class="top">
 		<div>
 			<p class="eyebrow">Library</p>
@@ -88,8 +88,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
-		padding-block: 16px 40px;
-		color: var(--color-chalk);
+		margin-block: 16px 48px;
 	}
 	.top {
 		display: flex;
@@ -138,9 +137,9 @@
 		display: flex;
 		gap: 4px;
 		padding: 3px;
-		border: 1px solid rgb(240 235 221 / 0.09);
 		border-radius: 999px;
-		background: var(--color-court-900);
+		background: #fff;
+		box-shadow: 0 1px 2px rgb(22 48 31 / 0.06);
 	}
 	.chips button {
 		padding: 6px 14px;
@@ -150,16 +149,17 @@
 		cursor: pointer;
 	}
 	.chips button.on {
-		background: var(--color-court-700);
-		color: var(--color-chalk);
+		background: #1e482f;
+		color: #f6f1e7;
 	}
 	.search {
 		flex: 1 1 200px;
 		max-width: 280px;
 		padding: 7px 14px;
-		border: 1px solid rgb(240 235 221 / 0.12);
+		border: 0;
 		border-radius: 999px;
-		background: var(--color-court-900);
+		background: #fff;
+		box-shadow: 0 1px 2px rgb(22 48 31 / 0.06);
 		color: var(--color-chalk);
 		font-size: 13px;
 	}
@@ -167,15 +167,14 @@
 		color: var(--color-chalk-3);
 	}
 	.search:focus {
-		border-color: var(--color-clay);
-		box-shadow: none;
+		box-shadow: 0 0 0 2px var(--color-clay);
 	}
 	.sample {
 		margin-left: auto;
 		padding: 3px 9px;
-		border: 1px dashed rgb(240 235 221 / 0.5);
 		border-radius: 999px;
-		color: var(--color-chalk);
+		background: rgb(201 90 46 / 0.1);
+		color: #a8461f;
 		font-size: 11px;
 		letter-spacing: 1px;
 		text-transform: uppercase;
@@ -188,10 +187,10 @@
 	.item {
 		display: block;
 		overflow: hidden;
-		transition: border-color 0.15s, transform 0.15s;
+		transition: box-shadow 0.15s, transform 0.15s;
 	}
 	a.item[href]:hover {
-		border-color: rgb(196 86 44 / 0.4);
+		box-shadow: 0 2px 4px rgb(22 48 31 / 0.06), 0 14px 30px rgb(22 48 31 / 0.1);
 		transform: translateY(-2px);
 	}
 	.item.dim .thumb :global(svg) {

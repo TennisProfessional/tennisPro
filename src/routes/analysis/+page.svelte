@@ -14,6 +14,7 @@
 
 	let current = $state(0);
 	let hidden = $state(new Set());
+	let heatSide = $state('near');
 	$effect(() => {
 		data;
 		current = 0;
@@ -22,10 +23,21 @@
 	const pct = (v) => `${Math.round(v * 100)}%`;
 	const label = { forehand: 'Forehand', backhand: 'Backhand', serve: 'Serve', volley: 'Volley' };
 	const ended = { winner: 'Winner', error: 'Forced error', unforced: 'Unforced error', unknown: '—' };
+	const tabs = [['overview', 'Overview'], ['momentum', 'Momentum'], ['shots', 'Shots'], ['rallies', 'Rallies']];
 
 	const rally = $derived(data.rallies[current]);
 	const maxLen = $derived(Math.max(...data.lengths));
+	const maxBlock = $derived(Math.max(1, ...data.momentum.flatMap((b) => [b.near, b.far])));
 	const bounces = $derived(data.bounces.filter((b) => !hidden.has(b.type)));
+	const h2h = $derived([
+		['Rallies won', data.h2h.near.won, data.h2h.far.won, ''],
+		['Winners', data.h2h.near.winners, data.h2h.far.winners, ''],
+		['Unforced errors', data.h2h.near.unforced, data.h2h.far.unforced, ''],
+		['1st serve in', data.h2h.near.firstServe, data.h2h.far.firstServe, '%'],
+		['Avg shot speed', data.h2h.near.shotSpeed, data.h2h.far.shotSpeed, ''],
+		['Net points', data.h2h.near.netPoints, data.h2h.far.netPoints, ''],
+		['Distance (km)', data.summary.distance.near, data.summary.distance.far, '']
+	]);
 
 	function toggle(type) {
 		const next = new Set(hidden);
@@ -40,8 +52,7 @@
 	function seek(e) {
 		const box = e.currentTarget.getBoundingClientRect();
 		const t = ((e.clientX - box.left) / box.width) * m.duration;
-		const i = data.rallies.findLastIndex((r) => r.start <= t);
-		current = Math.max(0, i);
+		current = Math.max(0, data.rallies.findLastIndex((r) => r.start <= t));
 	}
 </script>
 
@@ -55,8 +66,8 @@
 
 <Tooltip />
 
-<div class="page">
-	<div class="top">
+<div class="panel wide page">
+	<header class="top">
 		<div>
 			<p class="eyebrow">Analysis</p>
 			<h1>{m.title}</h1>
@@ -65,183 +76,236 @@
 				· {m.surface} · {clock(m.duration)}
 			</p>
 		</div>
+		<nav class="pills" aria-label="Sections">
+			{#each tabs as [id, name], i}<a href="#{id}" class:on={i === 0}>{name}</a>{/each}
+		</nav>
 		<div class="actions">
 			<span class="sample">Sample data</span>
 			<select value={m.id} onchange={pick} aria-label="Match">
 				{#each ready as r}<option value={r.id}>{r.title}</option>{/each}
 			</select>
 		</div>
-	</div>
+	</header>
 
-	<!-- video + rallies -->
-	<section class="player">
-		<div class="card video">
-			<Frame label="Video preview" overlay>
-				<div class="now">
-					<span>Rally {rally.n}</span>
-					<span>{clock(rally.start)}</span>
+	<div class="dash" id="overview">
+		<!-- left column -->
+		<div class="col">
+			<div class="card pad score">
+				<p class="eyebrow">Rallies won</p>
+				<div class="scoreline">
+					<div><i class="dot you"></i><b>{data.h2h.near.won}</b><span>You</span></div>
+					<span class="colon">:</span>
+					<div><i class="dot opp"></i><b>{data.h2h.far.won}</b><span>Opponent</span></div>
 				</div>
-			</Frame>
-			<div class="timeline" role="slider" tabindex="0" aria-label="Rally timeline" aria-valuemin="1"
-				aria-valuemax={data.rallies.length} aria-valuenow={rally.n} onclick={seek}
-				onkeydown={(e) => {
-					if (e.key === 'ArrowRight') current = Math.min(data.rallies.length - 1, current + 1);
-					if (e.key === 'ArrowLeft') current = Math.max(0, current - 1);
-				}}>
-				{#each data.rallies as r, i}
-					<span class="seg" class:on={i === current}
-						style="left: {(r.start / m.duration) * 100}%; width: max(2px, {(r.duration / m.duration) * 100}%)"></span>
-				{/each}
-				<span class="head" style="left: {(rally.start / m.duration) * 100}%"></span>
-			</div>
-			<div class="legend-row">
-				<span><i class="sw clay"></i>Rally in play</span>
-				<span>Click or use ← → to jump between rallies</span>
-			</div>
-		</div>
-
-		<div class="card rallies">
-			<div class="head-row">
-				<h2>Rallies</h2>
-				<span class="eyebrow">{data.rallies.length}</span>
-			</div>
-			<ol>
-				{#each data.rallies as r, i}
-					<li>
-						<button class:on={i === current} onclick={() => (current = i)}>
-							<span class="n">{r.n}</span>
-							<span class="t">{clock(r.start)}</span>
-							<span class="s">{r.shots} {r.shots === 1 ? 'shot' : 'shots'}</span>
-							<span class="e">{ended[r.ended]}</span>
-							<span class="w" class:you={r.wonBy === 'near'}>{r.wonBy === 'near' ? 'You' : 'Opp'}</span>
-						</button>
-					</li>
-				{/each}
-			</ol>
-		</div>
-	</section>
-
-	<!-- headline numbers -->
-	<section class="kpis">
-		{#each [
-			['Rallies', data.summary.rallies, ''],
-			['Shots tracked', data.summary.shots, ''],
-			['Avg rally', data.summary.avgRally.toFixed(1), 'shots'],
-			['Longest rally', data.summary.longestRally, 'shots'],
-			['Fastest serve', data.summary.serveSpeed, 'km/h est.'],
-			['Distance (you)', data.summary.distance.near, 'km']
-		] as [k, v, unit]}
-			<div class="card kpi">
-				<p class="eyebrow">{k}</p>
-				<p class="big">{v}<small>{unit}</small></p>
-			</div>
-		{/each}
-	</section>
-
-	<section class="two">
-		<!-- shot mix -->
-		<div class="card pad">
-			<h2>Shot mix</h2>
-			<p class="sub">Share of each player's shots by type</p>
-			<div class="legend">
-				{#each SHOT_TYPES as t}<span><i class="sw" style="background: var(--color-{t})"></i>{label[t]}</span>{/each}
-			</div>
-			{#each ['near', 'far'] as side}
-				{@const p = data.players[side]}
-				<div class="mix">
-					<p class="who">{p.label}</p>
-					<div class="stack">
-						{#each SHOT_TYPES as t}
-							<span style="flex: {p.mix[t]}; background: var(--color-{t})"
-								role="img" aria-label="{label[t]} {pct(p.mix[t])}"
-								onpointermove={(e) => showTip(e, label[t], [`${pct(p.mix[t])} of shots`])}
-								onpointerleave={hideTip}></span>
-						{/each}
-					</div>
-					<div class="stack-labels">
-						{#each SHOT_TYPES as t}<span style="flex: {p.mix[t]}">{p.mix[t] > 0.08 ? pct(p.mix[t]) : ''}</span>{/each}
-					</div>
-				</div>
-			{/each}
-		</div>
-
-		<!-- rally length -->
-		<div class="card pad">
-			<h2>Rally length</h2>
-			<p class="sub">Number of rallies by shots per rally</p>
-			<div class="hist">
-				<div class="bars">
-					{#each data.lengths as n, i}
-						<div class="col"
-							onpointermove={(e) => showTip(e, `${i === 9 ? '10+' : i + 1} ${i ? 'shots' : 'shot'}`, [`${n} rallies`])}
-							onpointerleave={hideTip}>
-							<span class="bar" style="height: {(n / maxLen) * 100}%"></span>
+				<div class="minis">
+					{#each [
+						['Shots', data.summary.shots, ''],
+						['Avg rally', data.summary.avgRally.toFixed(1), 'shots'],
+						['Longest', data.summary.longestRally, 'shots'],
+						['Top serve', data.summary.serveSpeed, 'km/h']
+					] as [k, v, unit]}
+						<div class="mini">
+							<p>{k}</p>
+							<b>{v}<small>{unit}</small></b>
 						</div>
 					{/each}
 				</div>
-				<div class="axis">
-					{#each data.lengths as _, i}<span>{i === 9 ? '10+' : i + 1}</span>{/each}
+			</div>
+
+			<div class="card pad">
+				<div class="row">
+					<h2>Court position</h2>
+					<div class="seg-toggle" role="group" aria-label="Player">
+						<button class:on={heatSide === 'near'} onclick={() => (heatSide = 'near')}>You</button>
+						<button class:on={heatSide === 'far'} onclick={() => (heatSide = 'far')}>Opp</button>
+					</div>
+				</div>
+				<p class="sub">Where {heatSide === 'near' ? 'you' : 'they'} spent the match</p>
+				{#key heatSide}
+				{@const h = data.players[heatSide].heat}
+				{@const y0 = heatSide === 'far' ? -1.5 : COURT.l / 2}
+				{@const cw = (COURT.w + 3) / h.cols}
+				{@const ch = (COURT.l / 2 + 1.5) / h.rows}
+				<svg class="heat" viewBox="-1.5 -1.5 {COURT.w + 3} {COURT.l + 3}" role="img" aria-label="Position heatmap">
+					<defs>
+						<filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.7" /></filter>
+						<clipPath id="courtclip"><rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l + 3} rx="0.8" /></clipPath>
+					</defs>
+					<rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l + 3} rx="0.8" fill="#ecd9c6" />
+					<g clip-path="url(#courtclip)" filter="url(#soft)">
+						{#each h.cells as c}
+							<rect x={-1.5 + c.c * cw} y={y0 + c.r * ch} width={cw + 0.05} height={ch + 0.05}
+								fill={heatSide === 'near' ? 'var(--color-you)' : 'var(--color-opp)'} opacity={Math.min(1, c.v * 1.7)} />
+						{/each}
+					</g>
+					<CourtLines />
+				</svg>
+				<div class="ramp" style="--to: {heatSide === 'near' ? 'var(--color-you)' : 'var(--color-opp)'}"><span>Less</span><i></i><span>More time</span></div>
+				{/key}
+			</div>
+		</div>
+
+		<!-- center column -->
+		<div class="col">
+			<div class="card video">
+				<Frame label="Video preview" overlay>
+					<div class="now">
+						<span>Rally {rally.n}</span>
+						<span>{clock(rally.start)}</span>
+					</div>
+				</Frame>
+				<div class="timeline" role="slider" tabindex="0" aria-label="Rally timeline" aria-valuemin="1"
+					aria-valuemax={data.rallies.length} aria-valuenow={rally.n} onclick={seek}
+					onkeydown={(e) => {
+						if (e.key === 'ArrowRight') current = Math.min(data.rallies.length - 1, current + 1);
+						if (e.key === 'ArrowLeft') current = Math.max(0, current - 1);
+					}}>
+					{#each data.rallies as r, i}
+						<span class="tseg" class:on={i === current}
+							style="left: {(r.start / m.duration) * 100}%; width: max(2px, {(r.duration / m.duration) * 100}%)"></span>
+					{/each}
+					<span class="head" style="left: {(rally.start / m.duration) * 100}%"></span>
+				</div>
+				<div class="nowline">
+					<span><b>Rally {rally.n}</b> · {rally.shots} {rally.shots === 1 ? 'shot' : 'shots'} · {ended[rally.ended]}</span>
+					<span class="chip {rally.wonBy === 'near' ? 'you' : 'opp'}">{rally.wonBy === 'near' ? 'You won' : 'Opp won'}</span>
 				</div>
 			</div>
-		</div>
-	</section>
 
-	<section class="three">
-		<!-- bounces -->
-		<div class="card pad">
-			<h2>Ball bounces</h2>
-			<p class="sub">Where each shot landed · tap a type to hide it</p>
-			<div class="legend">
-				{#each SHOT_TYPES as t}
-					<button class:off={hidden.has(t)} onclick={() => toggle(t)} aria-pressed={!hidden.has(t)}>
-						<i class="sw dot" style="background: var(--color-{t})"></i>{label[t]}
-					</button>
-				{/each}
+			<div class="card pad" id="momentum">
+				<div class="row">
+					<h2>Match momentum</h2>
+					<div class="key"><span><i class="dot you"></i>You</span><span><i class="dot opp"></i>Opponent</span></div>
+				</div>
+				<p class="sub">Rallies won in each 5-minute stretch</p>
+				<div class="mom">
+					{#each data.momentum as b}
+						<div class="mcol" onpointermove={(e) => showTip(e, `${clock(b.t)}–${clock(b.t + 300)}`, [`You ${b.near}`, `Opponent ${b.far}`])}
+							onpointerleave={hideTip}>
+							<div class="up"><span style="height: {(b.near / maxBlock) * 100}%"></span></div>
+							<div class="down"><span style="height: {(b.far / maxBlock) * 100}%"></span></div>
+						</div>
+					{/each}
+				</div>
+				<div class="maxis">
+					{#each data.momentum as b, i}<span>{i % 3 === 0 ? `${Math.round(b.t / 60)}′` : ''}</span>{/each}
+				</div>
 			</div>
-			<svg class="court" viewBox="-1.5 -1.5 {COURT.w + 3} {COURT.l + 3}" role="img" aria-label="Bounce map">
-				<rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l + 3} fill="#e9cdb6" rx="0.6" />
-				<CourtLines />
-				{#each bounces as b}
-					<circle cx={b.x} cy={b.y} r="0.24" fill="var(--color-{b.type})" stroke="#e9cdb6" stroke-width="0.07"
-						onpointermove={(e) => showTip(e, label[b.type], [`${b.speed} km/h est.`])}
-						onpointerleave={hideTip} />
-				{/each}
-			</svg>
+
+			<div class="card pad">
+				<h2>Rally length</h2>
+				<p class="sub">Number of rallies by shots per rally</p>
+				<div class="bars">
+					{#each data.lengths as n, i}
+						<div class="bcol" onpointermove={(e) => showTip(e, `${i === 9 ? '10+' : i + 1} ${i ? 'shots' : 'shot'}`, [`${n} rallies`])}
+							onpointerleave={hideTip}>
+							<span style="height: {(n / maxLen) * 100}%"></span>
+						</div>
+					{/each}
+				</div>
+				<div class="axis">{#each data.lengths as _, i}<span>{i === 9 ? '10+' : i + 1}</span>{/each}</div>
+			</div>
 		</div>
 
-		<!-- positions -->
-		<div class="card pad">
-			<h2>Court position</h2>
-			<p class="sub">Where each player spent the match</p>
-			<div class="halves">
-				{#each ['far', 'near'] as side}
-					{@const h = data.players[side].heat}
-					<figure>
-						<svg viewBox="-1.5 {side === 'far' ? -1.5 : COURT.l / 2} {COURT.w + 3} {COURT.l / 2 + 1.5}" role="img" aria-label="{data.players[side].label} heatmap">
-							<rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l + 3} fill="#e9cdb6" />
-							{#each h.cells as c}
-								{@const cw = (COURT.w + 3) / h.cols}
-								{@const ch = (COURT.l / 2 + 1.5) / h.rows}
-								<rect x={-1.5 + c.c * cw} y={(side === 'far' ? -1.5 : COURT.l / 2) + c.r * ch} width={cw} height={ch}
-									fill="#a8461f" opacity={c.v * 0.9}
-									onpointermove={(e) => showTip(e, data.players[side].label, [`${pct(c.v * 0.12)} of time`])}
-									onpointerleave={hideTip} />
+		<!-- right column -->
+		<div class="col">
+			<div class="card pad">
+				<div class="row">
+					<h2>Head to head</h2>
+					<div class="key"><span><i class="dot you"></i>You</span><span><i class="dot opp"></i>Opp</span></div>
+				</div>
+				<div class="h2h">
+					{#each h2h as [k, a, b, unit]}
+						{@const top = Math.max(a, b) || 1}
+						<div class="hrow">
+							<b>{a}{unit}</b>
+							<div class="hbar left"><span style="width: {(a / top) * 100}%"></span></div>
+							<p>{k}</p>
+							<div class="hbar right"><span style="width: {(b / top) * 100}%"></span></div>
+							<b>{b}{unit}</b>
+						</div>
+					{/each}
+				</div>
+			</div>
+
+			<div class="card pad" id="shots">
+				<h2>Shot mix</h2>
+				<div class="legend">
+					{#each SHOT_TYPES as t}<span><i class="sw" style="background: var(--color-{t})"></i>{label[t]}</span>{/each}
+				</div>
+				{#each ['near', 'far'] as side}
+					{@const p = data.players[side]}
+					<div class="mix">
+						<p class="who">{side === 'near' ? 'You' : 'Opponent'}</p>
+						<div class="stack">
+							{#each SHOT_TYPES as t}
+								<span style="flex: {p.mix[t]}; background: var(--color-{t})" role="img" aria-label="{label[t]} {pct(p.mix[t])}"
+									onpointermove={(e) => showTip(e, label[t], [`${pct(p.mix[t])} of shots`])}
+									onpointerleave={hideTip}></span>
 							{/each}
-							<CourtLines half={side} />
-						</svg>
-						<figcaption>{side === 'near' ? 'You' : 'Opponent'}</figcaption>
-					</figure>
+						</div>
+						<div class="stack-labels">
+							{#each SHOT_TYPES as t}<span style="flex: {p.mix[t]}">{p.mix[t] > 0.09 ? pct(p.mix[t]) : ''}</span>{/each}
+						</div>
+					</div>
 				{/each}
 			</div>
-			<div class="ramp"><span>Less</span><i></i><span>More time</span></div>
+
+			<div class="card pad">
+				<h2>Ball bounces</h2>
+				<div class="legend">
+					{#each SHOT_TYPES as t}
+						<button class:off={hidden.has(t)} onclick={() => toggle(t)} aria-pressed={!hidden.has(t)}>
+							<i class="sw round" style="background: var(--color-{t})"></i>{label[t]}
+						</button>
+					{/each}
+				</div>
+				<svg class="court" viewBox="-1.5 -1.5 {COURT.w + 3} {COURT.l + 3}" role="img" aria-label="Bounce map">
+					<rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l + 3} fill="#ecd9c6" rx="0.8" />
+					<CourtLines />
+					{#each bounces as b}
+						<circle cx={b.x} cy={b.y} r="0.26" fill="var(--color-{b.type})" stroke="#fff" stroke-width="0.08"
+							onpointermove={(e) => showTip(e, label[b.type], [`${b.speed} km/h est.`])}
+							onpointerleave={hideTip} />
+					{/each}
+				</svg>
+			</div>
+		</div>
+	</div>
+
+	<div class="bottom" id="rallies">
+		<div class="card">
+			<div class="row pad-x">
+				<h2>Rallies</h2>
+				<span class="eyebrow">{data.rallies.length} total</span>
+			</div>
+			<div class="table-wrap">
+				<table>
+					<thead>
+						<tr><th>#</th><th>Time</th><th>Server</th><th>Shots</th><th>Length</th><th>Ended</th><th>Won by</th></tr>
+					</thead>
+					<tbody>
+						{#each data.rallies as r, i}
+							<tr class:on={i === current} onclick={() => (current = i)}>
+								<td class="muted">{r.n}</td>
+								<td>{clock(r.start)}</td>
+								<td>{r.server === 'near' ? 'You' : 'Opp'}</td>
+								<td>{r.shots}</td>
+								<td>{r.duration.toFixed(1)}s</td>
+								<td>{ended[r.ended]}</td>
+								<td><span class="chip {r.wonBy === 'near' ? 'you' : 'opp'}">{r.wonBy === 'near' ? 'You' : 'Opp'}</span></td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
 		</div>
 
-		<!-- depth + quality -->
-		<div class="stack-col">
+		<div class="col">
 			<div class="card pad">
 				<h2>Shot depth</h2>
 				<p class="sub">Where rally balls landed</p>
-				<table>
+				<table class="depth">
 					<thead><tr><th></th><th>Short</th><th>Mid</th><th>Deep</th></tr></thead>
 					<tbody>
 						{#each ['near', 'far'] as side}
@@ -256,7 +320,7 @@
 			<div class="card pad">
 				<h2>Tracking quality</h2>
 				<p class="sub">How much of the video the models could read</p>
-				{#each [['Ball found', data.quality.ball], ['You tracked', data.quality.near], ['Opponent tracked', data.quality.far], ['Hits detected', data.quality.hits]] as [k, v]}
+				{#each [['Ball found', data.quality.ball], ['You tracked', data.quality.near], ['Opp tracked', data.quality.far], ['Hits detected', data.quality.hits]] as [k, v]}
 					<div class="meter">
 						<span>{k}</span>
 						<div><i style="width: {v * 100}%"></i></div>
@@ -265,38 +329,72 @@
 				{/each}
 			</div>
 		</div>
-	</section>
+	</div>
 </div>
 
 <style>
 	.page {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
-		padding-block: 16px 48px;
-		color: var(--color-chalk);
+		gap: 18px;
+		margin-block: 16px 48px;
 	}
 	.top {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: flex-end;
+		align-items: center;
 		justify-content: space-between;
-		gap: 12px;
-		margin-bottom: 4px;
+		gap: 14px;
 	}
 	h1 {
-		margin-top: 4px;
+		margin-top: 2px;
 		font-family: var(--font-display);
-		font-size: 34px;
-		line-height: 1.1;
+		font-size: 30px;
+		line-height: 1.15;
+	}
+	h2 {
+		font-size: 15px;
+		font-weight: 600;
 	}
 	.meta,
 	.sub {
 		color: var(--color-chalk-3);
 		font-size: 13px;
 	}
-	.meta {
-		margin-top: 4px;
+	.sub {
+		margin-top: 2px;
+	}
+	.pad {
+		padding: 16px 18px 18px;
+	}
+	.pad-x {
+		padding: 16px 18px 10px;
+	}
+	.row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.pills {
+		display: flex;
+		gap: 6px;
+	}
+	.pills a {
+		padding: 8px 16px;
+		border-radius: 999px;
+		background: #fff;
+		color: var(--color-chalk-2);
+		font-size: 13px;
+		box-shadow: 0 1px 2px rgb(22 48 31 / 0.06);
+	}
+	.pills a:hover {
+		color: var(--color-chalk);
+	}
+	.pills a.on {
+		background: #1e482f;
+		color: #f6f1e7;
 	}
 	.actions {
 		display: flex;
@@ -304,38 +402,166 @@
 		gap: 10px;
 	}
 	select {
-		padding: 7px 34px 7px 12px;
-		border: 1px solid rgb(240 235 221 / 0.12);
-		border-radius: 10px;
-		background-color: var(--color-court-900);
+		padding: 8px 34px 8px 14px;
+		border: 0;
+		border-radius: 999px;
+		background-color: #fff;
 		color: var(--color-chalk);
 		font-size: 13px;
+		box-shadow: 0 1px 2px rgb(22 48 31 / 0.06);
 	}
 	.sample {
-		padding: 3px 9px;
-		border: 1px dashed rgb(240 235 221 / 0.5);
+		padding: 4px 10px;
 		border-radius: 999px;
-		color: var(--color-chalk);
+		background: rgb(201 90 46 / 0.1);
+		color: #a8461f;
 		font-size: 11px;
 		letter-spacing: 1px;
 		text-transform: uppercase;
 		white-space: nowrap;
 	}
-	h2 {
-		font-size: 15px;
-		font-weight: 600;
+
+	.dash {
+		display: grid;
+		grid-template-columns: 250px minmax(0, 1fr) 290px;
+		gap: 16px;
+		align-items: start;
+		scroll-margin-top: 16px;
 	}
-	.pad {
-		padding: 16px 18px 18px;
+	.col {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		min-width: 0;
+	}
+	#momentum,
+	#shots,
+	#rallies {
+		scroll-margin-top: 16px;
 	}
 
-	.player {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 300px;
-		gap: 16px;
+	.dot {
+		display: inline-block;
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
 	}
+	.dot.you {
+		background: var(--color-you);
+	}
+	.dot.opp {
+		background: var(--color-opp);
+	}
+	.key {
+		display: flex;
+		gap: 10px;
+		color: var(--color-chalk-2);
+		font-size: 12px;
+	}
+	.key .dot {
+		margin-right: 5px;
+	}
+
+	/* score */
+	.scoreline {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin: 10px 0 16px;
+	}
+	.scoreline div {
+		display: grid;
+		grid-template-columns: auto auto;
+		align-items: center;
+		column-gap: 6px;
+	}
+	.scoreline b {
+		font-size: 40px;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+	}
+	.scoreline span {
+		grid-column: 2;
+		color: var(--color-chalk-3);
+		font-size: 12px;
+	}
+	.colon {
+		color: var(--color-chalk-3);
+		font-size: 28px;
+	}
+	.minis {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 8px;
+	}
+	.mini {
+		padding: 10px 12px;
+		border-radius: 12px;
+		background: #f6f4ef;
+	}
+	.mini p {
+		color: var(--color-chalk-3);
+		font-size: 11px;
+	}
+	.mini b {
+		font-size: 20px;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+	.mini small {
+		margin-left: 3px;
+		color: var(--color-chalk-3);
+		font-size: 11px;
+		font-weight: 400;
+	}
+
+	.seg-toggle {
+		display: flex;
+		padding: 3px;
+		border-radius: 999px;
+		background: #f1ede4;
+	}
+	.seg-toggle button {
+		padding: 3px 12px;
+		border-radius: 999px;
+		color: var(--color-chalk-2);
+		font-size: 12px;
+		cursor: pointer;
+	}
+	.seg-toggle button.on {
+		background: #fff;
+		color: var(--color-chalk);
+		box-shadow: 0 1px 2px rgb(22 48 31 / 0.1);
+	}
+	.heat,
+	.court {
+		display: block;
+		width: 100%;
+		max-width: 230px;
+		margin: 12px auto 0;
+	}
+	.ramp {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: 10px;
+		color: var(--color-chalk-3);
+		font-size: 11px;
+	}
+	.ramp i {
+		flex: 1;
+		height: 6px;
+		border-radius: 3px;
+		background: linear-gradient(90deg, #ecd9c6, var(--to));
+	}
+
+	/* video */
 	.video {
 		overflow: hidden;
+	}
+	.video :global(.frame) {
+		border-radius: 18px 18px 0 0;
 	}
 	.now {
 		position: absolute;
@@ -355,21 +581,21 @@
 		height: 22px;
 		margin: 14px 16px 0;
 		border-radius: 6px;
-		background: var(--color-court-800);
+		background: #f1ede4;
 		cursor: pointer;
 	}
 	.timeline:focus-visible {
 		outline: 2px solid var(--color-clay);
 		outline-offset: 2px;
 	}
-	.seg {
+	.tseg {
 		position: absolute;
-		top: 5px;
-		bottom: 5px;
+		top: 6px;
+		bottom: 6px;
 		border-radius: 2px;
-		background: rgb(196 86 44 / 0.4);
+		background: rgb(201 90 46 / 0.35);
 	}
-	.seg.on {
+	.tseg.on {
 		top: 2px;
 		bottom: 2px;
 		background: var(--color-clay);
@@ -381,128 +607,180 @@
 		width: 2px;
 		background: var(--color-chalk);
 	}
-	.legend-row {
+	.nowline {
 		display: flex;
-		justify-content: space-between;
-		gap: 12px;
-		padding: 10px 16px 14px;
-		color: var(--color-chalk-3);
-		font-size: 12px;
-	}
-	.sw {
-		display: inline-block;
-		width: 10px;
-		height: 10px;
-		margin-right: 6px;
-		border-radius: 3px;
-		vertical-align: -1px;
-	}
-	.sw.dot {
-		border-radius: 50%;
-	}
-	.sw.clay {
-		background: var(--color-clay);
-	}
-
-	.rallies {
-		display: flex;
-		flex-direction: column;
-		min-height: 0;
-		max-height: 100%;
-		overflow: hidden;
-	}
-	.head-row {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		padding: 14px 16px 8px;
-	}
-	ol {
-		flex: 1;
-		min-height: 0;
-		max-height: 380px;
-		overflow-y: auto;
-		padding: 0 6px 8px;
-	}
-	ol button {
-		display: grid;
-		grid-template-columns: 22px 44px 58px 1fr 30px;
-		gap: 6px;
 		align-items: center;
-		width: 100%;
-		padding: 7px 10px;
-		border-radius: 8px;
+		justify-content: space-between;
+		gap: 10px;
+		padding: 10px 16px 14px;
 		color: var(--color-chalk-2);
-		font-size: 12px;
-		font-variant-numeric: tabular-nums;
-		text-align: left;
-		cursor: pointer;
+		font-size: 13px;
 	}
-	ol button:hover {
-		background: var(--color-court-800);
-	}
-	ol button.on {
-		background: var(--color-court-700);
+	.nowline b {
 		color: var(--color-chalk);
+		font-weight: 600;
 	}
-	.n {
-		color: var(--color-chalk-3);
-	}
-	.e {
-		overflow: hidden;
-		text-overflow: ellipsis;
+	.chip {
+		display: inline-block;
+		padding: 2px 9px;
+		border-radius: 999px;
+		font-size: 11px;
+		font-weight: 600;
 		white-space: nowrap;
 	}
-	.w {
-		text-align: right;
-		color: var(--color-chalk-3);
+	.chip.you {
+		background: rgb(201 90 46 / 0.12);
+		color: #a8461f;
 	}
-	.w.you {
-		color: var(--color-clay);
+	.chip.opp {
+		background: rgb(34 97 63 / 0.12);
+		color: #1d5235;
 	}
 
-	.kpis {
-		display: grid;
-		grid-template-columns: repeat(6, minmax(0, 1fr));
-		gap: 12px;
+	/* momentum */
+	.mom {
+		display: flex;
+		gap: 3px;
+		height: 140px;
+		margin-top: 14px;
 	}
-	.kpi {
-		padding: 14px 16px;
+	.mcol {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		cursor: default;
 	}
-	.big {
+	.mcol .up,
+	.mcol .down {
+		display: flex;
+		flex: 1;
+	}
+	.mcol .up {
+		align-items: flex-end;
+		border-bottom: 1px solid rgb(22 48 31 / 0.25);
+	}
+	.mcol .up,
+	.mcol .down {
+		justify-content: center;
+	}
+	.mcol .up span,
+	.mcol .down span {
+		width: 62%;
+	}
+	.mcol .up span {
+		border-radius: 4px 4px 0 0;
+		background: var(--color-you);
+	}
+	.mcol .down span {
+		border-radius: 0 0 4px 4px;
+		background: var(--color-opp);
+	}
+	.mcol:hover span {
+		filter: brightness(1.12);
+	}
+	.maxis {
+		display: flex;
+		gap: 3px;
 		margin-top: 6px;
-		font-size: 26px;
-		font-variant-numeric: tabular-nums;
-		line-height: 1;
-	}
-	.big small {
-		margin-left: 4px;
 		color: var(--color-chalk-3);
-		font-size: 12px;
+		font-size: 11px;
+	}
+	.maxis span {
+		flex: 1;
+		overflow: visible;
+		white-space: nowrap;
 	}
 
-	.two {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 16px;
+	/* rally length */
+	.bars {
+		display: flex;
+		align-items: flex-end;
+		gap: 10px;
+		height: 120px;
+		margin-top: 14px;
+		border-bottom: 1px solid rgb(22 48 31 / 0.15);
 	}
-	.three {
-		display: grid;
-		grid-template-columns: 1fr 1fr 1fr;
-		gap: 16px;
-		align-items: start;
+	.bcol {
+		display: flex;
+		flex: 1;
+		align-items: flex-end;
+		height: 100%;
 	}
-	.stack-col {
+	.bcol span {
+		width: 100%;
+		border-radius: 4px 4px 0 0;
+		background: var(--color-clay);
+	}
+	.bcol:hover span {
+		background: var(--color-clay-dark);
+	}
+	.axis {
+		display: flex;
+		gap: 10px;
+		margin-top: 6px;
+		color: var(--color-chalk-3);
+		font-size: 11px;
+		text-align: center;
+	}
+	.axis span {
+		flex: 1;
+	}
+
+	/* head to head */
+	.h2h {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		gap: 12px;
+		margin-top: 14px;
+	}
+	.hrow {
+		display: grid;
+		grid-template-columns: 34px 1fr auto 1fr 34px;
+		align-items: center;
+		gap: 6px;
+		font-size: 12px;
+	}
+	.hrow b {
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+	.hrow b:last-child {
+		text-align: right;
+	}
+	.hrow p {
+		min-width: 92px;
+		padding: 2px 8px;
+		border-radius: 999px;
+		background: #f6f4ef;
+		color: var(--color-chalk-2);
+		font-size: 11px;
+		text-align: center;
+	}
+	.hbar {
+		display: flex;
+		height: 6px;
+		border-radius: 3px;
+		background: #f1ede4;
+	}
+	.hbar.left {
+		justify-content: flex-end;
+	}
+	.hbar span {
+		border-radius: 3px;
+	}
+	.hbar.left span {
+		background: var(--color-you);
+	}
+	.hbar.right span {
+		background: var(--color-opp);
 	}
 
+	/* shot mix + bounces */
 	.legend {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 4px 14px;
-		margin: 12px 0 6px;
+		gap: 4px 12px;
+		margin: 10px 0 4px;
 		color: var(--color-chalk-2);
 		font-size: 12px;
 	}
@@ -514,18 +792,28 @@
 		opacity: 0.4;
 		text-decoration: line-through;
 	}
+	.sw {
+		display: inline-block;
+		width: 9px;
+		height: 9px;
+		margin-right: 5px;
+		border-radius: 3px;
+	}
+	.sw.round {
+		border-radius: 50%;
+	}
 	.mix {
-		margin-top: 14px;
+		margin-top: 12px;
 	}
 	.who {
-		margin-bottom: 6px;
+		margin-bottom: 5px;
 		color: var(--color-chalk-2);
-		font-size: 13px;
+		font-size: 12px;
 	}
 	.stack {
 		display: flex;
 		gap: 2px;
-		height: 14px;
+		height: 12px;
 	}
 	.stack span:first-child {
 		border-radius: 4px 0 0 4px;
@@ -538,118 +826,89 @@
 		gap: 2px;
 		margin-top: 4px;
 		color: var(--color-chalk-2);
-		font-size: 12px;
+		font-size: 11px;
 		font-variant-numeric: tabular-nums;
 	}
 
-	.hist {
-		margin-top: 18px;
+	/* bottom */
+	.bottom {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 290px;
+		gap: 16px;
+		align-items: start;
 	}
-	.bars {
-		display: flex;
-		align-items: flex-end;
-		gap: 6px;
-		height: 150px;
-		border-bottom: 1px solid rgb(240 235 221 / 0.15);
+	.table-wrap {
+		max-height: 330px;
+		overflow: auto;
+		padding: 0 8px 8px;
 	}
-	.col {
-		display: flex;
-		flex: 1;
-		align-items: flex-end;
-		height: 100%;
-	}
-	.col .bar {
-		width: 100%;
-		border-radius: 4px 4px 0 0;
-		background: var(--color-clay);
-	}
-	.col:hover .bar {
-		background: var(--color-clay-dark);
-	}
-	.axis {
-		display: flex;
-		gap: 6px;
-		margin-top: 6px;
-		color: var(--color-chalk-3);
-		font-size: 11px;
-		text-align: center;
-	}
-	.axis span {
-		flex: 1;
-	}
-
-	.court {
-		display: block;
-		width: 100%;
-		max-width: 260px;
-		margin: 10px auto 0;
-	}
-	.halves {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		max-width: 260px;
-		margin: 14px auto 0;
-	}
-	.halves svg {
-		display: block;
-		width: 100%;
-	}
-	figure {
-		position: relative;
-	}
-	figcaption {
-		position: absolute;
-		left: 6px;
-		top: 4px;
-		color: var(--color-chalk-2);
-		font-size: 11px;
-	}
-	.ramp {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		margin-top: 10px;
-		color: var(--color-chalk-3);
-		font-size: 11px;
-	}
-	.ramp i {
-		flex: 1;
-		height: 6px;
-		border-radius: 3px;
-		background: linear-gradient(90deg, #e9cdb6, #a8461f);
-	}
-
 	table {
 		width: 100%;
-		margin-top: 10px;
+		border-collapse: collapse;
 		font-size: 13px;
 		font-variant-numeric: tabular-nums;
 	}
-	th,
-	td {
-		padding: 6px 0;
-		text-align: right;
-	}
-	th:first-child {
-		text-align: left;
-		color: var(--color-chalk-2);
-		font-weight: 400;
-	}
 	thead th {
+		position: sticky;
+		top: 0;
+		padding: 8px 10px;
+		background: #fff;
 		color: var(--color-chalk-3);
 		font-size: 11px;
 		font-weight: 400;
 		letter-spacing: 1px;
+		text-align: left;
 		text-transform: uppercase;
 	}
-	tbody tr {
-		border-top: 1px solid rgb(240 235 221 / 0.08);
+	tbody td {
+		padding: 8px 10px;
+		border-top: 1px solid rgb(22 48 31 / 0.06);
+		color: var(--color-chalk-2);
 	}
-
+	tbody tr {
+		cursor: pointer;
+	}
+	tbody tr:hover td {
+		background: #faf8f4;
+	}
+	tbody tr.on td {
+		background: rgb(201 90 46 / 0.08);
+		color: var(--color-chalk);
+	}
+	.muted {
+		color: var(--color-chalk-3);
+	}
+	.depth {
+		margin-top: 8px;
+	}
+	.depth th,
+	.depth td {
+		padding: 7px 0;
+		text-align: right;
+	}
+	.depth thead th {
+		position: static;
+	}
+	.depth th:first-child {
+		color: var(--color-chalk-2);
+		font-weight: 400;
+		text-align: left;
+		text-transform: none;
+		letter-spacing: 0;
+		font-size: 13px;
+	}
+	.depth thead th:first-child {
+		font-size: 11px;
+	}
+	.depth tbody tr {
+		cursor: default;
+	}
+	.depth tbody tr:hover td {
+		background: none;
+	}
 	.meter {
 		display: grid;
-		grid-template-columns: 110px 1fr 38px;
+		grid-template-columns: 96px 1fr 36px;
 		gap: 10px;
 		align-items: center;
 		margin-top: 10px;
@@ -659,13 +918,13 @@
 	.meter div {
 		height: 6px;
 		border-radius: 3px;
-		background: var(--color-court-700);
+		background: #f1ede4;
 	}
 	.meter i {
 		display: block;
 		height: 100%;
 		border-radius: 3px;
-		background: var(--color-chalk-2);
+		background: #1e482f;
 	}
 	.meter b {
 		font-weight: 400;
@@ -673,22 +932,42 @@
 		text-align: right;
 	}
 
-	@media (max-width: 960px) {
-		.player,
-		.two,
-		.three {
-			grid-template-columns: 1fr;
+	@media (max-width: 1100px) {
+		.dash {
+			grid-template-columns: 250px minmax(0, 1fr);
 		}
-		.kpis {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+		.dash > .col:last-child {
+			grid-column: 1 / -1;
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+			align-items: start;
 		}
 	}
-	@media (max-width: 520px) {
-		.kpis {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+	.bottom > * {
+		min-width: 0;
+	}
+	@media (max-width: 760px) {
+		.dash,
+		.bottom {
+			grid-template-columns: 1fr;
 		}
-		.legend-row span:last-child {
+		th:nth-child(3),
+		td:nth-child(3),
+		th:nth-child(5),
+		td:nth-child(5) {
 			display: none;
+		}
+		.depth th,
+		.depth td {
+			display: table-cell;
+		}
+		.pills {
+			order: 3;
+			width: 100%;
+			overflow-x: auto;
+		}
+		.actions {
+			flex-wrap: wrap;
 		}
 	}
 </style>

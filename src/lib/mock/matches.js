@@ -74,6 +74,27 @@ export function analysisFor(id) {
 		return { cols, rows, cells: out };
 	};
 
+	// rallies won per 5-minute block
+	const block = 300;
+	const momentum = Array.from({ length: Math.ceil(match.duration / block) }, (_, i) => {
+		const inBlock = rallies.filter((r) => r.start >= i * block && r.start < (i + 1) * block);
+		return { t: i * block, near: inBlock.filter((r) => r.wonBy === 'near').length, far: inBlock.filter((r) => r.wonBy === 'far').length };
+	});
+
+	const side = (who) => {
+		const won = rallies.filter((r) => r.wonBy === who);
+		const lost = rallies.filter((r) => r.wonBy !== who);
+		return {
+			won: won.length,
+			winners: won.filter((r) => r.ended === 'winner').length,
+			unforced: lost.filter((r) => r.ended === 'unforced').length,
+			firstServe: Math.round(55 + rand() * 20),
+			shotSpeed: Math.round(88 + rand() * 18),
+			netPoints: Math.round(rallies.length * (0.05 + rand() * 0.1))
+		};
+	};
+	const h2h = { near: side('near'), far: side('far') };
+
 	const lengths = new Array(10).fill(0);
 	for (const r of rallies) lengths[Math.min(9, r.shots - 1)]++;
 
@@ -97,6 +118,8 @@ export function analysisFor(id) {
 			far: { short: 0.31, mid: 0.43, deep: 0.26 }
 		},
 		lengths,
+		momentum,
+		h2h,
 		rallies,
 		bounces
 	};
