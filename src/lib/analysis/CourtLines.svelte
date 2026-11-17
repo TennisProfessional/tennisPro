@@ -18,11 +18,11 @@
 
 <style>
 	.lines {
-		stroke: rgb(240 235 221 / 0.45);
-		stroke-width: 0.07;
+		stroke: #fff;
+		stroke-width: 0.1;
 	}
 	.net {
-		stroke: rgb(240 235 221 / 0.8);
+		stroke: #16301f;
 		stroke-width: 0.12;
 	}
 </style>

@@ -106,8 +106,8 @@
 	.upload {
 		padding: 10px 18px;
 		border-radius: 999px;
-		background: var(--color-optic);
-		color: #10240f;
+		background: var(--color-clay);
+		color: #fbf6ec;
 		font-size: 12px;
 		font-weight: 600;
 		letter-spacing: 1.6px;
@@ -116,7 +116,7 @@
 		cursor: pointer;
 	}
 	.upload:hover {
-		background: #e2f774;
+		background: var(--color-clay-dark);
 	}
 	.upload:focus-within {
 		outline: 2px solid var(--color-chalk);
@@ -167,15 +167,15 @@
 		color: var(--color-chalk-3);
 	}
 	.search:focus {
-		border-color: var(--color-optic);
+		border-color: var(--color-clay);
 		box-shadow: none;
 	}
 	.sample {
 		margin-left: auto;
 		padding: 3px 9px;
-		border: 1px dashed rgb(212 240 74 / 0.5);
+		border: 1px dashed rgb(240 235 221 / 0.5);
 		border-radius: 999px;
-		color: var(--color-optic);
+		color: var(--color-chalk);
 		font-size: 11px;
 		letter-spacing: 1px;
 		text-transform: uppercase;
@@ -191,11 +191,11 @@
 		transition: border-color 0.15s, transform 0.15s;
 	}
 	a.item[href]:hover {
-		border-color: rgb(212 240 74 / 0.45);
+		border-color: rgb(196 86 44 / 0.4);
 		transform: translateY(-2px);
 	}
-	.item.dim .thumb {
-		opacity: 0.55;
+	.item.dim .thumb :global(svg) {
+		filter: saturate(0.25) brightness(0.8);
 	}
 	.thumb {
 		position: relative;
@@ -207,7 +207,7 @@
 		padding: 2px 7px;
 		border-radius: 6px;
 		background: rgb(0 0 0 / 0.6);
-		color: var(--color-chalk);
+		color: #f6f1e7;
 		font-size: 11px;
 		font-variant-numeric: tabular-nums;
 	}
@@ -254,7 +254,7 @@
 		display: block;
 		height: 100%;
 		border-radius: 4px;
-		background: var(--color-optic);
+		background: var(--color-clay);
 	}
 	.empty {
 		color: var(--color-chalk-3);

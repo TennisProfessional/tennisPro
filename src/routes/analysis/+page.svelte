@@ -95,7 +95,7 @@
 				<span class="head" style="left: {(rally.start / m.duration) * 100}%"></span>
 			</div>
 			<div class="legend-row">
-				<span><i class="sw optic"></i>Rally in play</span>
+				<span><i class="sw clay"></i>Rally in play</span>
 				<span>Click or use ← → to jump between rallies</span>
 			</div>
 		</div>
@@ -199,10 +199,10 @@
 				{/each}
 			</div>
 			<svg class="court" viewBox="-1.5 -1.5 {COURT.w + 3} {COURT.l + 3}" role="img" aria-label="Bounce map">
-				<rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l + 3} fill="#173d28" rx="0.6" />
+				<rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l + 3} fill="#e9cdb6" rx="0.6" />
 				<CourtLines />
 				{#each bounces as b}
-					<circle cx={b.x} cy={b.y} r="0.24" fill="var(--color-{b.type})" stroke="#173d28" stroke-width="0.07"
+					<circle cx={b.x} cy={b.y} r="0.24" fill="var(--color-{b.type})" stroke="#e9cdb6" stroke-width="0.07"
 						onpointermove={(e) => showTip(e, label[b.type], [`${b.speed} km/h est.`])}
 						onpointerleave={hideTip} />
 				{/each}
@@ -218,12 +218,12 @@
 					{@const h = data.players[side].heat}
 					<figure>
 						<svg viewBox="-1.5 {side === 'far' ? -1.5 : COURT.l / 2} {COURT.w + 3} {COURT.l / 2 + 1.5}" role="img" aria-label="{data.players[side].label} heatmap">
-							<rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l + 3} fill="#173d28" />
+							<rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l + 3} fill="#e9cdb6" />
 							{#each h.cells as c}
 								{@const cw = (COURT.w + 3) / h.cols}
 								{@const ch = (COURT.l / 2 + 1.5) / h.rows}
 								<rect x={-1.5 + c.c * cw} y={(side === 'far' ? -1.5 : COURT.l / 2) + c.r * ch} width={cw} height={ch}
-									fill="#d4f04a" opacity={c.v * 0.85}
+									fill="#a8461f" opacity={c.v * 0.9}
 									onpointermove={(e) => showTip(e, data.players[side].label, [`${pct(c.v * 0.12)} of time`])}
 									onpointerleave={hideTip} />
 							{/each}
@@ -313,9 +313,9 @@
 	}
 	.sample {
 		padding: 3px 9px;
-		border: 1px dashed rgb(212 240 74 / 0.5);
+		border: 1px dashed rgb(240 235 221 / 0.5);
 		border-radius: 999px;
-		color: var(--color-optic);
+		color: var(--color-chalk);
 		font-size: 11px;
 		letter-spacing: 1px;
 		text-transform: uppercase;
@@ -346,6 +346,7 @@
 		padding: 3px 8px;
 		border-radius: 6px;
 		background: rgb(0 0 0 / 0.45);
+		color: #f6f1e7;
 		font-size: 12px;
 		font-variant-numeric: tabular-nums;
 	}
@@ -358,7 +359,7 @@
 		cursor: pointer;
 	}
 	.timeline:focus-visible {
-		outline: 2px solid var(--color-optic);
+		outline: 2px solid var(--color-clay);
 		outline-offset: 2px;
 	}
 	.seg {
@@ -366,12 +367,12 @@
 		top: 5px;
 		bottom: 5px;
 		border-radius: 2px;
-		background: rgb(212 240 74 / 0.45);
+		background: rgb(196 86 44 / 0.4);
 	}
 	.seg.on {
 		top: 2px;
 		bottom: 2px;
-		background: var(--color-optic);
+		background: var(--color-clay);
 	}
 	.timeline .head {
 		position: absolute;
@@ -399,8 +400,8 @@
 	.sw.dot {
 		border-radius: 50%;
 	}
-	.sw.optic {
-		background: var(--color-optic);
+	.sw.clay {
+		background: var(--color-clay);
 	}
 
 	.rallies {
@@ -457,7 +458,7 @@
 		color: var(--color-chalk-3);
 	}
 	.w.you {
-		color: var(--color-optic);
+		color: var(--color-clay);
 	}
 
 	.kpis {
@@ -560,10 +561,10 @@
 	.col .bar {
 		width: 100%;
 		border-radius: 4px 4px 0 0;
-		background: var(--color-optic);
+		background: var(--color-clay);
 	}
 	.col:hover .bar {
-		background: #e2f774;
+		background: var(--color-clay-dark);
 	}
 	.axis {
 		display: flex;
@@ -616,7 +617,7 @@
 		flex: 1;
 		height: 6px;
 		border-radius: 3px;
-		background: linear-gradient(90deg, #173d28, #d4f04a);
+		background: linear-gradient(90deg, #e9cdb6, #a8461f);
 	}
 
 	table {

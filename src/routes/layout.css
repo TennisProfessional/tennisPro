@@ -20,26 +20,36 @@
 	letter-spacing: inherit;
 }
 @theme static {
-	--color-court-900: #12301f;
+	--color-court-900: #163a26;
 	--color-court-800: #193d29;
-	--color-court-700: #1e482f;
+	--color-court-700: #24543a;
 	--color-chalk: #f0ebdd;
-	--color-chalk-2: #c3cbbb;
+	--color-chalk-2: #d3d6c6;
 	--color-chalk-3: #a7b3a4;
-	--color-optic: #d4f04a;
+	--color-clay: #c4562c;
+	--color-clay-dark: #a8461f;
+	--color-cream: #f6f1e7;
 
-	--color-forehand: #8a9e1c;
-	--color-backhand: #3d84cc;
-	--color-serve: #d0683c;
-	--color-volley: #9a6fd6;
+	--color-forehand: #b9502a;
+	--color-backhand: #2b6aa3;
+	--color-serve: #9a7b16;
+	--color-volley: #1e7550;
 
 	--font-display: 'Playfair Display', serif;
 }
 
+/* cream panels with green ink, Roland Garros style */
 .card {
-	border: 1px solid rgb(240 235 221 / 0.09);
+	--color-chalk: #16301f;
+	--color-chalk-2: #3e5446;
+	--color-chalk-3: #5f6f63;
+	--color-court-800: #ede5d6;
+	--color-court-700: #e2d5bf;
+	border: 1px solid rgb(22 48 31 / 0.08);
 	border-radius: 14px;
-	background: var(--color-court-900);
+	background: var(--color-cream);
+	color: var(--color-chalk);
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 .eyebrow {
