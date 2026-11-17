@@ -18,17 +18,16 @@
 		flex-direction: column;
 		gap: 2px;
 		padding: 7px 10px;
-		border: 1px solid rgb(240 235 221 / 0.15);
-		border-radius: 8px;
-		background: #0a1a11;
-		color: var(--color-chalk-2);
+				border-radius: 8px;
+		background: var(--color-ink);
+		color: #d5dad3;
 		font-size: 12px;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 		pointer-events: none;
 	}
 	b {
-		color: var(--color-chalk);
+		color: #fff;
 		font-weight: 600;
 	}
 </style>

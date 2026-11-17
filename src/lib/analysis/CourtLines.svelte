@@ -19,10 +19,10 @@
 <style>
 	.lines {
 		stroke: #fff;
-		stroke-width: 0.1;
+		stroke-width: 0.12;
 	}
 	.net {
-		stroke: #16301f;
+		stroke: var(--color-ink);
 		stroke-width: 0.12;
 	}
 </style>

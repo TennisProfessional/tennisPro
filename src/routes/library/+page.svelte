@@ -1,5 +1,6 @@
 <script>
 	import { resolve } from '$app/paths';
+	import Icon from '$lib/ui/Icon.svelte';
 	import Frame from '$lib/analysis/Frame.svelte';
 	import { analysisFor, clock, matches } from '$lib/mock/matches.js';
 
@@ -28,156 +29,116 @@
 	<title>Library · TennisPro</title>
 </svelte:head>
 
-<div class="panel wide page">
-	<div class="top">
-		<div>
-			<p class="eyebrow">Library</p>
-			<h1>Your matches</h1>
-		</div>
-		<label class="upload">
-			<input type="file" accept=".mp4,video/mp4" />
-			Upload match
-		</label>
+<div class="head">
+	<div>
+		<h1>Library</h1>
+		<p class="lede">{matches.length} matches · {matches.filter((m) => m.status === 'ready').length} ready to review</p>
 	</div>
+	<span class="sample">Sample data</span>
+</div>
 
-	<div class="bar">
-		<div class="chips" role="tablist">
-			{#each filters as f}
-				<button role="tab" aria-selected={filter === f} class:on={filter === f} onclick={() => (filter = f)}>
-					{f}
-				</button>
-			{/each}
-		</div>
-		<input class="search" type="search" placeholder="Search matches" bind:value={query} />
-		<span class="sample">Sample data</span>
-	</div>
-
-	<div class="grid">
-		{#each shown as m (m.id)}
-			{@const ready = m.status === 'ready'}
-			<a class="card item" class:dim={!ready} href={ready ? resolve('/analysis') + `?id=${m.id}` : undefined}>
-				<div class="thumb">
-					<Frame overlay={ready} />
-					<span class="dur">{clock(m.duration)}</span>
-					{#if !ready}
-						<span class="status">{m.status === 'queued' ? 'Queued' : `Processing · ${Math.round(m.progress * 100)}%`}</span>
-					{/if}
-				</div>
-				<div class="body">
-					<h2>{m.title}</h2>
-					<p class="meta">{fmtDate(m.date)} · {m.surface}</p>
-					{#if ready}
-						<dl>
-							<div><dt>Rallies</dt><dd>{stats[m.id].rallies}</dd></div>
-							<div><dt>Shots</dt><dd>{stats[m.id].shots}</dd></div>
-							<div><dt>Longest</dt><dd>{stats[m.id].longestRally}</dd></div>
-						</dl>
-					{:else}
-						<div class="progress"><span style="width: {(m.progress ?? 0) * 100}%"></span></div>
-					{/if}
-				</div>
-			</a>
-		{:else}
-			<p class="empty">No matches found.</p>
+<div class="bar">
+	<div class="seg" role="group" aria-label="Filter by status">
+		{#each filters as f}
+			<button type="button" aria-pressed={filter === f} class:on={filter === f} onclick={() => (filter = f)}>{f}</button>
 		{/each}
 	</div>
+	<label class="search">
+		<Icon name="search" size={18} />
+		<input type="search" placeholder="Search matches" aria-label="Search matches" bind:value={query} />
+	</label>
+</div>
+
+<div class="grid">
+	{#each shown as m (m.id)}
+		{@const ready = m.status === 'ready'}
+		<a class="card item" class:dim={!ready} href={ready ? resolve('/analysis') + `?id=${m.id}` : undefined}>
+			<div class="thumb">
+				<Frame overlay={ready} />
+				<span class="dur num">{clock(m.duration)}</span>
+			</div>
+			<div class="body">
+				<h2>{m.title}</h2>
+				<p class="meta">{fmtDate(m.date)} · {m.surface}</p>
+				{#if ready}
+					<dl>
+						<div><dt>Rallies</dt><dd class="num">{stats[m.id].rallies}</dd></div>
+						<div><dt>Shots</dt><dd class="num">{stats[m.id].shots}</dd></div>
+						<div><dt>Longest</dt><dd class="num">{stats[m.id].longestRally}</dd></div>
+					</dl>
+				{:else}
+					<div class="state">
+						<span>{m.status === 'queued' ? 'Waiting to start' : 'Analyzing'}</span>
+						<span class="num">{m.status === 'queued' ? '' : `${Math.round(m.progress * 100)}%`}</span>
+					</div>
+					<div class="progress"><span style="width: {(m.progress ?? 0) * 100}%"></span></div>
+				{/if}
+			</div>
+		</a>
+	{:else}
+		<div class="empty">
+			<p>{query ? `Nothing matches “${query}”.` : 'Nothing here yet.'}</p>
+			<button class="btn btn-quiet" type="button" onclick={() => { query = ''; filter = 'All'; }}>Show all matches</button>
+		</div>
+	{/each}
 </div>
 
 <style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: 20px;
-		margin-block: 16px 48px;
-	}
-	.top {
+	.head {
 		display: flex;
 		align-items: flex-end;
 		justify-content: space-between;
-		gap: 16px;
+		gap: 12px;
+		margin-bottom: 20px;
 	}
 	h1 {
+		font-size: 30px;
+		font-weight: 500;
+		letter-spacing: -0.02em;
+		line-height: 1.15;
+	}
+	.lede {
 		margin-top: 4px;
-		font-family: var(--font-display);
-		font-size: 36px;
-		line-height: 1.1;
-	}
-	.upload {
-		padding: 10px 18px;
-		border-radius: 999px;
-		background: var(--color-clay);
-		color: #fbf6ec;
-		font-size: 12px;
-		font-weight: 600;
-		letter-spacing: 1.6px;
-		text-transform: uppercase;
-		white-space: nowrap;
-		cursor: pointer;
-	}
-	.upload:hover {
-		background: var(--color-clay-dark);
-	}
-	.upload:focus-within {
-		outline: 2px solid var(--color-chalk);
-		outline-offset: 3px;
-	}
-	.upload input {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		clip-path: inset(50%);
+		color: var(--color-ink-3);
+		font-size: 15px;
 	}
 	.bar {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 10px;
-	}
-	.chips {
-		display: flex;
-		gap: 4px;
-		padding: 3px;
-		border-radius: 999px;
-		background: #fff;
-		box-shadow: 0 1px 2px rgb(22 48 31 / 0.06);
-	}
-	.chips button {
-		padding: 6px 14px;
-		border-radius: 999px;
-		color: var(--color-chalk-2);
-		font-size: 13px;
-		cursor: pointer;
-	}
-	.chips button.on {
-		background: #1e482f;
-		color: #f6f1e7;
+		margin-bottom: 18px;
 	}
 	.search {
-		flex: 1 1 200px;
-		max-width: 280px;
-		padding: 7px 14px;
+		display: flex;
+		flex: 1 1 220px;
+		align-items: center;
+		gap: 8px;
+		max-width: 320px;
+		min-height: 40px;
+		padding: 0 12px;
+		border-radius: 10px;
+		background: var(--color-surface);
+		color: var(--color-ink-3);
+	}
+	.search:focus-within {
+		outline: 2px solid var(--color-green-700);
+	}
+	.search input {
+		flex: 1;
+		min-width: 0;
+		padding: 0;
 		border: 0;
-		border-radius: 999px;
-		background: #fff;
-		box-shadow: 0 1px 2px rgb(22 48 31 / 0.06);
-		color: var(--color-chalk);
-		font-size: 13px;
+		background: none;
+		color: var(--color-ink);
+		font-size: 14px;
 	}
-	.search::placeholder {
-		color: var(--color-chalk-3);
+	.search input:focus {
+		box-shadow: none;
+		outline: none;
 	}
-	.search:focus {
-		box-shadow: 0 0 0 2px var(--color-clay);
-	}
-	.sample {
-		margin-left: auto;
-		padding: 3px 9px;
-		border-radius: 999px;
-		background: rgb(201 90 46 / 0.1);
-		color: #a8461f;
-		font-size: 11px;
-		letter-spacing: 1px;
-		text-transform: uppercase;
+	.search input::placeholder {
+		color: var(--color-ink-3);
 	}
 	.grid {
 		display: grid;
@@ -187,84 +148,79 @@
 	.item {
 		display: block;
 		overflow: hidden;
-		transition: box-shadow 0.15s, transform 0.15s;
+		transition: background-color 0.15s;
 	}
 	a.item[href]:hover {
-		box-shadow: 0 2px 4px rgb(22 48 31 / 0.06), 0 14px 30px rgb(22 48 31 / 0.1);
-		transform: translateY(-2px);
+		background: var(--color-surface-2);
 	}
 	.item.dim .thumb :global(svg) {
-		filter: saturate(0.25) brightness(0.8);
+		filter: saturate(0.2) brightness(0.85);
 	}
 	.thumb {
 		position: relative;
+		padding: 8px 8px 0;
 	}
-	.dur,
-	.status {
+	.thumb :global(.frame) {
+		border-radius: 10px;
+	}
+	.dur {
 		position: absolute;
+		right: 16px;
 		bottom: 8px;
 		padding: 2px 7px;
 		border-radius: 6px;
 		background: rgb(0 0 0 / 0.6);
-		color: #f6f1e7;
-		font-size: 11px;
-		font-variant-numeric: tabular-nums;
-	}
-	.dur {
-		right: 8px;
-	}
-	.status {
-		left: 8px;
+		color: #fff;
+		font-size: 12px;
 	}
 	.body {
-		padding: 12px 14px 14px;
+		padding: 12px 16px 16px;
 	}
 	h2 {
 		font-size: 15px;
-		font-weight: 600;
+		font-weight: 500;
 	}
 	.meta {
 		margin-top: 2px;
-		color: var(--color-chalk-3);
-		font-size: 12px;
+		color: var(--color-ink-3);
+		font-size: 13px;
 	}
 	dl {
 		display: flex;
-		gap: 18px;
-		margin-top: 12px;
+		gap: 22px;
+		margin-top: 14px;
 	}
 	dt {
-		color: var(--color-chalk-3);
-		font-size: 10px;
-		letter-spacing: 1.2px;
-		text-transform: uppercase;
+		color: var(--color-ink-3);
+		font-size: 12px;
 	}
 	dd {
-		font-size: 17px;
-		font-variant-numeric: tabular-nums;
+		font-size: 18px;
+	}
+	.state {
+		display: flex;
+		justify-content: space-between;
+		margin-top: 14px;
+		color: var(--color-ink-2);
+		font-size: 13px;
 	}
 	.progress {
-		height: 4px;
-		margin-top: 16px;
-		border-radius: 4px;
-		background: var(--color-court-700);
+		height: 6px;
+		margin-top: 8px;
+		border-radius: 3px;
+		background: var(--color-surface-2);
 	}
 	.progress span {
 		display: block;
 		height: 100%;
-		border-radius: 4px;
-		background: var(--color-clay);
+		border-radius: 3px;
+		background: var(--color-green-500);
 	}
 	.empty {
-		color: var(--color-chalk-3);
-	}
-	@media (max-width: 560px) {
-		.top {
-			align-items: flex-start;
-			flex-direction: column;
-		}
-		.sample {
-			margin-left: 0;
-		}
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+		color: var(--color-ink-2);
 	}
 </style>
