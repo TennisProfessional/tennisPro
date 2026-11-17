@@ -1,5 +1,4 @@
 <script>
-	// Stand-in for a video frame: broadcast-angle court, no footage yet
 	let { label = '', overlay = false, children } = $props();
 </script>
 

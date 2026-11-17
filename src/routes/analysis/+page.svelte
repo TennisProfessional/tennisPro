@@ -47,7 +47,6 @@
 		['Net points', data.h2h.near.netPoints, data.h2h.far.netPoints, '']
 	]);
 
-	// a few plain-language takeaways for the summary tab
 	const notes = $derived.by(() => {
 		const best = data.momentum.reduce((a, b) => (b.near - b.far > a.near - a.far ? b : a));
 		const short = (data.lengths[0] + data.lengths[1] + data.lengths[2]) / data.rallies.length;
@@ -463,7 +462,6 @@
 		outline: 2px solid var(--color-green-700);
 	}
 
-	/* tabs */
 	.tabs {
 		display: flex;
 		gap: 4px;
@@ -548,7 +546,6 @@
 		white-space: nowrap;
 	}
 
-	/* summary */
 	.score {
 		display: flex;
 		flex-wrap: wrap;
@@ -621,7 +618,6 @@
 		color: var(--color-green-700);
 	}
 
-	/* momentum */
 	.mom {
 		display: flex;
 		gap: 4px;
@@ -670,7 +666,6 @@
 		white-space: nowrap;
 	}
 
-	/* head to head */
 	.h2h {
 		display: flex;
 		flex-direction: column;
@@ -724,7 +719,6 @@
 		background: var(--color-opp);
 	}
 
-	/* shots */
 	.legend {
 		display: flex;
 		flex-wrap: wrap;
@@ -861,7 +855,6 @@
 		font-weight: 500;
 	}
 
-	/* rallies */
 	.video {
 		overflow: hidden;
 	}

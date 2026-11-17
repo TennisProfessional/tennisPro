@@ -1,7 +1,6 @@
 <svelte:options namespace="svg" />
 
 <script>
-	// Top-down court in meters, inside a viewBox like "-1.5 -1.5 13.97 26.77"
 	let { half = null } = $props();
 	const W = 10.97, L = 23.77, alley = 1.37, svc = 6.4, net = L / 2;
 </script>

@@ -1,9 +1,5 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
-@plugin '@tailwindcss/typography';
-@plugin 'flowbite/plugin';
-
-@source "../../node_modules/flowbite-svelte/dist";
 
 @theme static {
 	--color-page: #e9ebe8;
@@ -134,7 +130,6 @@ p {
 	background: var(--color-serve);
 }
 
-/* segmented control */
 .seg {
 	display: inline-flex;
 	padding: 3px;

@@ -1,4 +1,3 @@
-// Placeholder data until the HPG pipeline output is wired in.
 // Court coordinates are in meters: x across (0–10.97), y along (0–23.77), net at y = 11.885.
 
 export const SHOT_TYPES = ['forehand', 'backhand', 'serve', 'volley'];
@@ -62,7 +61,6 @@ export function analysisFor(id) {
 		};
 	});
 
-	// 10 x 12 grid per half, values 0–1
 	const heat = (near) => {
 		const cols = 10, rows = 12, out = [];
 		for (let r = 0; r < rows; r++)
@@ -74,7 +72,6 @@ export function analysisFor(id) {
 		return { cols, rows, cells: out };
 	};
 
-	// rallies won per 5-minute block
 	const block = 300;
 	const momentum = Array.from({ length: Math.ceil(match.duration / block) }, (_, i) => {
 		const inBlock = rallies.filter((r) => r.start >= i * block && r.start < (i + 1) * block);
