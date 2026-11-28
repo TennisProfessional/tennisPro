@@ -3,6 +3,7 @@
 	import Icon from '$lib/ui/Icon.svelte';
 	import Frame from '$lib/analysis/Frame.svelte';
 	import { analysisFor, clock, matches } from '$lib/mock/matches.js';
+	import { videoLibrary } from '$lib/stores/videos.svelte.js';
 
 	const filters = ['All', 'Ready', 'Processing'];
 	let filter = $state('All');
@@ -21,6 +22,9 @@
 		matches.filter((m) => m.status === 'ready').map((m) => [m.id, analysisFor(m.id).summary])
 	);
 
+	let picked = $state(null);
+	const video = $derived(videoLibrary.videos.find((v) => v.id === picked));
+
 	const fmtDate = (d) =>
 		new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 </script>
@@ -36,6 +40,36 @@
 	</div>
 	<span class="sample">Sample data</span>
 </div>
+
+{#if videoLibrary.videos.length}
+	<section class="uploads" class:open={video} aria-labelledby="uploads-h">
+		<div>
+			<h2 id="uploads-h" class="section">Your uploads</h2>
+			<div class="grid">
+				{#each videoLibrary.videos as v (v.id)}
+					<button type="button" class="card item" class:on={picked === v.id} aria-pressed={picked === v.id} onclick={() => (picked = v.id)}>
+						<div class="thumb"><video src={v.url} muted preload="metadata"></video></div>
+						<div class="body">
+							<h3>{v.name}</h3>
+							<p class="meta">Not analyzed yet</p>
+						</div>
+					</button>
+				{/each}
+			</div>
+		</div>
+		{#if video}
+			<aside class="card detail" aria-label="Video details">
+				<div class="detail-head">
+					<h3>{video.name}</h3>
+					<button type="button" class="close" onclick={() => (picked = null)} aria-label="Close details"><Icon name="close" size={18} /></button>
+				</div>
+				<video src={video.url} controls><track kind="captions" /></video>
+				<p class="meta">Uploaded {video.uploadedAt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+			</aside>
+		{/if}
+	</section>
+	<h2 class="section">Sample matches</h2>
+{/if}
 
 <div class="bar">
 	<div class="seg" role="group" aria-label="Filter by status">
@@ -101,6 +135,78 @@
 		margin-top: 4px;
 		color: var(--color-ink-3);
 		font-size: 15px;
+	}
+	.section {
+		margin-bottom: 12px;
+		font-size: 16px;
+		font-weight: 500;
+	}
+	.uploads {
+		display: grid;
+		gap: 16px;
+		align-items: start;
+		margin-bottom: 28px;
+	}
+	.uploads.open {
+		grid-template-columns: minmax(0, 1fr) 340px;
+	}
+	button.item {
+		width: 100%;
+		text-align: left;
+		cursor: pointer;
+	}
+	button.item:hover {
+		background: var(--color-surface-2);
+	}
+	button.item.on {
+		box-shadow: inset 0 0 0 2px var(--color-green-700);
+	}
+	.thumb video {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+		border-radius: 10px;
+		background: var(--color-ink);
+	}
+	h3 {
+		font-size: 15px;
+		font-weight: 500;
+		overflow-wrap: anywhere;
+	}
+	.detail {
+		padding: 16px;
+	}
+	.detail-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 8px;
+		margin-bottom: 12px;
+	}
+	.detail video {
+		width: 100%;
+		border-radius: 10px;
+		background: var(--color-ink);
+	}
+	.close {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 32px;
+		height: 32px;
+		border-radius: 8px;
+		color: var(--color-ink-3);
+		cursor: pointer;
+	}
+	.close:hover {
+		background: var(--color-surface-2);
+		color: var(--color-ink);
+	}
+	@media (max-width: 900px) {
+		.uploads.open {
+			grid-template-columns: 1fr;
+		}
 	}
 	.bar {
 		display: flex;

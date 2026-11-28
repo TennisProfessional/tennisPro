@@ -4,6 +4,7 @@
 	import Tooltip from '$lib/analysis/Tooltip.svelte';
 	import { hideTip, showTip } from '$lib/analysis/tip.svelte.js';
 	import Icon from '$lib/ui/Icon.svelte';
+	import { uploadFromInput } from '$lib/stores/videos.svelte.js';
 	import { analysisFor, clock, matches } from '$lib/mock/matches.js';
 
 	const done = matches
@@ -110,7 +111,7 @@
 			<h2 id="add-h">Add a match</h2>
 			<p>Upload an MP4 filmed from behind one baseline. An hour of video takes about ten minutes to analyze.</p>
 			<label class="btn pick">
-				<input class="sr-file" type="file" accept=".mp4,video/mp4" />
+				<input class="sr-file" type="file" accept=".mp4,video/mp4" onchange={uploadFromInput} />
 				<Icon name="upload" size={18} /> Choose video
 			</label>
 		</section>

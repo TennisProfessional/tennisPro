@@ -1,5 +1,3 @@
-// Court coordinates are in meters: x across (0–10.97), y along (0–23.77), net at y = 11.885.
-
 export const SHOT_TYPES = ['forehand', 'backhand', 'serve', 'volley'];
 export const COURT = { w: 10.97, l: 23.77 };
 

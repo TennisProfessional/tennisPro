@@ -5,6 +5,7 @@
 	import { isNewUser, session, signOutUser } from '$lib/auth.svelte.js';
 	import Icon from '$lib/ui/Icon.svelte';
 	import Logo from '$lib/ui/Logo.svelte';
+	import { uploadFromInput } from '$lib/stores/videos.svelte.js';
 	import './layout.css';
 
 	let { children } = $props();
@@ -46,7 +47,7 @@
 			{#if session.user}
 				<div class="who">
 					<label class="btn btn-primary upload">
-						<input class="sr-file" type="file" accept=".mp4,video/mp4" />
+						<input class="sr-file" type="file" accept=".mp4,video/mp4" onchange={uploadFromInput} />
 						<Icon name="upload" size={18} />
 						<span>Upload match</span>
 					</label>
