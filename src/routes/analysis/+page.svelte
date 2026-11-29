@@ -5,13 +5,37 @@
 	import CourtLines from '$lib/analysis/CourtLines.svelte';
 	import Frame from '$lib/analysis/Frame.svelte';
 	import Tooltip from '$lib/analysis/Tooltip.svelte';
+	import { tick } from 'svelte';
+	import PlayerPicker from '$lib/PlayerPicker.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
+	import { session } from '$lib/auth.svelte.js';
 	import { hideTip, showTip } from '$lib/analysis/tip.svelte.js';
-	import { COURT, SHOT_TYPES, analysisFor, clock, matches } from '$lib/mock/matches.js';
+	import { COURT, SHOT_TYPES, analysisFor, clock, coachNotes, matches } from '$lib/mock/matches.js';
+
+	const isCoach = $derived(session.profile?.role === 'coach');
+	const playerId = $derived(page.url.searchParams.get('player') ?? 'maya');
+
+	let myNote = $state('');
+	let reportOpen = $state(false);
+	let printing = $state(false);
+	let reportBtn = $state();
+	let dialogEl = $state();
+	let include = $state({
+		won: true, momentum: true, stood: true, h2h: true, coach: true,
+		mix: true, length: true, bounces: true,
+		depth: true, movement: true, position: true,
+		list: true, quality: true
+	});
+	const groups = [
+		['Summary', [['won', 'Rallies won'], ['momentum', 'Match momentum'], ['stood', 'What stood out'], ['h2h', 'Head to head'], ['coach', 'Coach notes']]],
+		['Shots', [['mix', 'Shot mix'], ['length', 'Rally length'], ['bounces', 'Ball bounces']]],
+		['Court', [['depth', 'Shot depth'], ['movement', 'Movement'], ['position', 'Court position']]],
+		['Rallies', [['list', 'Rally list'], ['quality', 'Tracking quality']]]
+	];
 
 	const ready = matches.filter((m) => m.status === 'ready');
-	const data = $derived(analysisFor(page.url.searchParams.get('id')));
-	const m = $derived(data.match);
+	const data = $derived(matches.length ? analysisFor(page.url.searchParams.get('id')) : null);
+	const m = $derived(data?.match);
 
 	const tabs = [
 		['summary', 'Summary'],
@@ -27,6 +51,15 @@
 		data;
 		current = 0;
 	});
+
+	const minLeft = $derived(Math.max(1, Math.ceil((1 - (m?.progress ?? 0)) * 10)));
+	const stepList = $derived([
+		['Video uploaded', `${clock(m?.duration ?? 0)} of video`, 'done'],
+		['Found the court', 'Lines and net located', 'done'],
+		['Tracking the ball', `${Math.round((m?.progress ?? 0) * 100)}% complete`, 'now'],
+		['Tracking players', 'Up next', ''],
+		['Building your stats', 'Rallies, shots, court position', '']
+	]);
 
 	const pct = (v) => `${Math.round(v * 100)}%`;
 	const label = { forehand: 'Forehand', backhand: 'Backhand', serve: 'Serve', volley: 'Volley' };
@@ -83,6 +116,53 @@
 		goto(resolve('/analysis') + `?id=${e.currentTarget.value}&tab=${tab}`, { replaceState: true, noScroll: true });
 	}
 
+	// coach player picker
+	function pickPlayer(ids) {
+		const url = new URL(page.url);
+		url.searchParams.set('player', ids[0]);
+		goto(url.pathname + url.search, { replaceState: true, noScroll: true });
+	}
+
+	// open report dialog
+	async function openReport() {
+		reportOpen = true;
+		await tick();
+		dialogEl?.querySelector('button')?.focus();
+	}
+
+	// close report dialog
+	function closeReport() {
+		reportOpen = false;
+		reportBtn?.focus();
+	}
+
+	// tick or clear every section
+	function setAll(on) {
+		for (const key of Object.keys(include)) {
+			include[key] = on;
+		}
+	}
+
+	// close dialog then print
+	async function printReport() {
+		reportOpen = false;
+		printing = true;
+		await tick();
+		window.print();
+	}
+
+	// dialog keys
+	function dialogKeys(e) {
+		if (reportOpen && e.key === 'Escape') {
+			closeReport();
+		}
+	}
+
+	// restore screen after printing
+	function afterPrint() {
+		printing = false;
+	}
+
 	function seek(e) {
 		const box = e.currentTarget.getBoundingClientRect();
 		const t = ((e.clientX - box.left) / box.width) * span;
@@ -99,29 +179,82 @@
 </script>
 
 <svelte:head>
-	<title>{m.title} · Analysis · TennisPro</title>
+	<title>{m?.title ?? 'Analysis'} · Analysis · TennisPro</title>
 </svelte:head>
+
+<svelte:window onkeydown={dialogKeys} onafterprint={afterPrint} />
 
 <Tooltip />
 
 <div class="page">
+	{#if !data}
+		<header class="top">
+			<div>
+				<h1 class="page-title">Analysis</h1>
+				<p class="lede">No analyzed matches yet. Upload a match to see its analysis here.</p>
+			</div>
+		</header>
+		<div class="tabs" role="tablist" aria-label="Analysis views">
+			{#each tabs as [id, name]}
+				<button type="button" role="tab" id="tab-{id}" aria-selected={id === 'summary'} tabindex="-1" disabled>{name}</button>
+			{/each}
+		</div>
+	{:else if m.status !== 'ready'}
+		<header class="top">
+			<div>
+				<h1 class="page-title">{m.title}</h1>
+				<p class="lede">
+					Uploaded {new Date(m.date + 'T12:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
+					· {clock(m.duration)} · {m.surface}
+				</p>
+			</div>
+			<span class="tag proc-tag">Analyzing · about {minLeft} min left</span>
+		</header>
+		<div class="proc-grid">
+			<section class="card pad">
+				<h2>What's happening</h2>
+				<p class="sub">You can leave this page; we'll let you know when it's ready.</p>
+				<ol class="proc-steps">
+					{#each stepList as [name, detail, state], i}
+						<li class={state}>
+							<i>{state === 'done' ? '✓' : state === 'now' ? '' : i + 1}</i>
+							<div>
+								<b>{name}</b>
+								<span>{detail}</span>
+								{#if state === 'now'}<div class="pbar"><span style="width: {Math.round((m.progress ?? 0) * 100)}%"></span></div>{/if}
+							</div>
+						</li>
+					{/each}
+				</ol>
+			</section>
+			<section class="card video">
+				<Frame label="Live preview · ball tracking" />
+			</section>
+		</div>
+	{:else}
 	<header class="top">
 		<div>
-			<h1>{m.title}</h1>
-			<p class="meta">
+			<h1 class="page-title">{m.title}</h1>
+			<p class="lede">
 				{new Date(m.date + 'T12:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
 				· {m.surface} · {clock(m.duration)}
 			</p>
 		</div>
-		<div class="actions">
-			<span class="sample">Sample data</span>
+		<div class="actions print-hide">
 			<select value={m.id} onchange={pick} aria-label="Match">
 				{#each ready as r}<option value={r.id}>{r.title}</option>{/each}
 			</select>
+			<button type="button" class="btn btn-primary" bind:this={reportBtn} onclick={openReport}>Generate report</button>
 		</div>
 	</header>
 
-	<div class="tabs" role="tablist" aria-label="Analysis views">
+	{#if isCoach}
+		<div class="print-hide">
+			<PlayerPicker selected={[playerId]} onchange={pickPlayer} />
+		</div>
+	{/if}
+
+	<div class="tabs print-hide" role="tablist" aria-label="Analysis views">
 		{#each tabs as [id, name]}
 			<button type="button" role="tab" id="tab-{id}" aria-selected={tab === id} aria-controls="panel"
 				tabindex={tab === id ? 0 : -1} onclick={() => setTab(id)} onkeydown={tabKeys}>{name}</button>
@@ -129,8 +262,8 @@
 	</div>
 
 	<div id="panel" role="tabpanel" aria-labelledby="tab-{tab}">
-		{#if tab === 'summary'}
-			<section class="card score">
+		{#if tab === 'summary' || printing}
+			<section class="card score" class:print-hide={!include.won}>
 				<div class="scoreline">
 					<h2>Rallies won</h2>
 					<div class="nums">
@@ -152,7 +285,7 @@
 			</section>
 
 			<div class="split">
-				<section class="card pad">
+				<section class="card pad" class:print-hide={!include.momentum}>
 					<div class="row">
 						<h2>Match momentum</h2>
 						<div class="key"><span><i class="dot you"></i>You</span><span><i class="dot opp"></i>Opponent</span></div>
@@ -174,13 +307,25 @@
 				</section>
 
 				<div class="stack-col">
-					<section class="card pad">
+					<section class="card pad" class:print-hide={!include.stood}>
 						<h2>What stood out</h2>
 						<ul class="notes">
 							{#each notes as n}<li>{n}</li>{/each}
 						</ul>
 					</section>
-					<section class="card pad">
+					<section class="card pad" class:print-hide={!include.coach}>
+						<h2>Notes</h2>
+						<div class="note-list">
+							<textarea class="note-block" placeholder="Start typing here…" aria-label="Your note" bind:value={myNote}></textarea>
+							{#each coachNotes as n}
+								<div class="note-block coach-note">
+									<span>{n.author} · {n.date}</span>
+									{n.text}
+								</div>
+							{/each}
+						</div>
+					</section>
+					<section class="card pad" class:print-hide={!include.h2h}>
 						<div class="row">
 							<h2>Head to head</h2>
 							<div class="key"><span><i class="dot you"></i>You</span><span><i class="dot opp"></i>Opp</span></div>
@@ -200,10 +345,11 @@
 					</section>
 				</div>
 			</div>
-		{:else if tab === 'shots'}
+		{/if}
+		{#if tab === 'shots' || printing}
 			<div class="split">
 				<div class="stack-col">
-					<section class="card pad">
+					<section class="card pad" class:print-hide={!include.mix}>
 						<h2>Shot mix</h2>
 						<p class="sub">Share of each player's shots by type</p>
 						<div class="legend">
@@ -227,7 +373,7 @@
 						{/each}
 					</section>
 
-					<section class="card pad">
+					<section class="card pad" class:print-hide={!include.length}>
 						<h2>Rally length</h2>
 						<p class="sub">Number of rallies by shots per rally</p>
 						<div class="bars">
@@ -243,7 +389,7 @@
 					</section>
 				</div>
 
-				<section class="card pad">
+				<section class="card pad" class:print-hide={!include.bounces}>
 					<h2>Ball bounces</h2>
 					<p class="sub">Tap a shot type to hide it</p>
 					<div class="legend">
@@ -254,7 +400,8 @@
 						{/each}
 					</div>
 					<svg class="court" viewBox="-1.5 -1.5 {COURT.w + 3} {COURT.l + 3}" role="img" aria-label="Bounce map">
-						<rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l + 3} fill="var(--color-court)" rx="0.8" />
+						<rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l + 3} fill="var(--sage)" rx="0.8" />
+						<rect x="0" y="0" width={COURT.w} height={COURT.l} fill="var(--court)" />
 						<CourtLines />
 						{#each bounces as b}
 							<circle cx={b.x} cy={b.y} r="0.26" fill="var(--color-{b.type})" stroke="#fff" stroke-width="0.08" role="presentation"
@@ -264,10 +411,11 @@
 					</svg>
 				</section>
 			</div>
-		{:else if tab === 'court'}
+		{/if}
+		{#if tab === 'court' || printing}
 			<div class="split">
 				<div class="stack-col">
-					<section class="card pad">
+					<section class="card pad" class:print-hide={!include.depth}>
 						<h2>Shot depth</h2>
 						<p class="sub">Where each player's rally balls landed</p>
 						{#each ['near', 'far'] as side}
@@ -286,7 +434,7 @@
 						{/each}
 					</section>
 
-					<section class="card pad">
+					<section class="card pad" class:print-hide={!include.movement}>
 						<h2>Movement</h2>
 						<dl class="rows">
 							<div><dt><i class="dot you"></i>You covered</dt><dd class="num">{data.summary.distance.near} km</dd></div>
@@ -296,7 +444,7 @@
 					</section>
 				</div>
 
-				<section class="card pad">
+				<section class="card pad" class:print-hide={!include.position}>
 					<h2>Court position</h2>
 					<p class="sub">Where each player spent the match</p>
 					<svg class="court" viewBox="-1.5 -1.5 {COURT.w + 3} {COURT.l + 3}" role="img" aria-label="Position heatmap for both players">
@@ -305,7 +453,8 @@
 							<clipPath id="farclip"><rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l / 2 + 1.5} /></clipPath>
 							<clipPath id="nearclip"><rect x="-1.5" y={COURT.l / 2} width={COURT.w + 3} height={COURT.l / 2 + 1.5} /></clipPath>
 						</defs>
-						<rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l + 3} rx="0.8" fill="var(--color-court)" />
+						<rect x="-1.5" y="-1.5" width={COURT.w + 3} height={COURT.l + 3} rx="0.8" fill="var(--white)" />
+							<rect x="0" y="0" width={COURT.w} height={COURT.l} fill="var(--color-court)" />
 						{#each [['far', -1.5, 'var(--color-opp)'], ['near', COURT.l / 2, 'var(--color-you)']] as [side, y0, fill]}
 							<g clip-path="url(#{side}clip)"><g filter="url(#soft)">
 								{#each data.players[side].heat.cells as c}
@@ -318,10 +467,11 @@
 					<div class="key centered"><span><i class="dot opp"></i>Opponent (far side)</span><span><i class="dot you"></i>You (near side)</span></div>
 				</section>
 			</div>
-		{:else}
+		{/if}
+		{#if tab === 'rallies' || printing}
 			<div class="split wide-main">
 				<div class="stack-col">
-					<section class="card video">
+					<section class="card video print-hide">
 						<Frame label="Video preview" overlay>
 							<div class="now">
 								<span>Rally {rally.n}</span>
@@ -352,7 +502,7 @@
 						</div>
 					</section>
 
-					<section class="card pad quality">
+					<section class="card pad quality" class:print-hide={!include.quality}>
 						<h2>Tracking quality</h2>
 						<p class="sub">How much of the video the models could read</p>
 						<div class="meters">
@@ -367,7 +517,7 @@
 					</section>
 				</div>
 
-				<section class="card rallies">
+				<section class="card rallies" class:print-hide={!include.list}>
 					<div class="row pad-x">
 						<h2>Rallies</h2>
 						<span class="meta num">{data.rallies.length} total</span>
@@ -394,6 +544,34 @@
 			</div>
 		{/if}
 	</div>
+
+	{#if reportOpen}
+		<div class="backdrop print-hide" role="presentation" onclick={(e) => e.target === e.currentTarget && closeReport()}>
+			<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="report-title" bind:this={dialogEl}>
+				<button type="button" class="x" aria-label="Close" onclick={closeReport}><Icon name="close" size={18} /></button>
+				<h2 id="report-title">Generate report</h2>
+				<p class="sub">{m.title} · {new Date(m.date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}. Pick what to include, then print it or choose "Save as PDF" in the print window.</p>
+				<div class="report-groups">
+					{#each groups as [name, items]}
+						<fieldset>
+							<legend>{name}</legend>
+							{#each items as [key, text]}
+								<label class="check"><input type="checkbox" bind:checked={include[key]} />{text}</label>
+							{/each}
+						</fieldset>
+					{/each}
+				</div>
+				<div class="links">
+					<button type="button" onclick={() => setAll(true)}>Select all</button> · <button type="button" onclick={() => setAll(false)}>Clear</button>
+				</div>
+				<div class="dialog-actions">
+					<button type="button" class="btn btn-outline" onclick={closeReport}>Cancel</button>
+					<button type="button" class="btn btn-primary" onclick={printReport}>Print report</button>
+				</div>
+			</div>
+		</div>
+	{/if}
+	{/if}
 </div>
 
 <style>
@@ -409,12 +587,6 @@
 		justify-content: space-between;
 		gap: 14px;
 	}
-	h1 {
-		font-size: 30px;
-		font-weight: 500;
-		letter-spacing: -0.02em;
-		line-height: 1.15;
-	}
 	h2 {
 		font-size: 16px;
 		font-weight: 500;
@@ -423,10 +595,6 @@
 	.sub {
 		color: var(--color-ink-3);
 		font-size: 13px;
-	}
-	.top .meta {
-		margin-top: 4px;
-		font-size: 15px;
 	}
 	.sub {
 		margin-top: 2px;
@@ -465,20 +633,26 @@
 	.tabs {
 		display: flex;
 		gap: 4px;
+		margin-top: 8px;
 		border-bottom: 1px solid var(--color-line);
-		overflow-x: auto;
+	}
+	.tabs button:first-child {
+		margin-left: -12px;
+	}
+	.tabs button:disabled {
+		cursor: default;
 	}
 	.tabs button {
 		min-height: 44px;
-		padding: 0 16px;
+		padding: 0 12px;
 		border-bottom: 2px solid transparent;
 		margin-bottom: -1px;
 		color: var(--color-ink-3);
-		font-size: 15px;
+		font-size: 14px;
 		cursor: pointer;
 		white-space: nowrap;
 	}
-	.tabs button:hover {
+	.tabs button:not(:disabled):hover {
 		color: var(--color-ink);
 	}
 	.tabs button[aria-selected='true'] {
@@ -551,7 +725,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 20px 40px;
+		gap: 20px clamp(40px, 4.4vw, 72px);
 		padding: 22px 26px;
 	}
 	.nums {
@@ -565,9 +739,9 @@
 		flex-direction: column;
 	}
 	.nums b {
-		font-size: 56px;
-		font-weight: 300;
-		letter-spacing: -0.03em;
+		font-size: clamp(54px, 5vw, 84px);
+		font-weight: 400;
+		letter-spacing: -0.04em;
 		line-height: 1;
 	}
 	.nums div span {
@@ -582,21 +756,25 @@
 		padding-bottom: 30px;
 		color: var(--color-ink-3);
 		font-size: 32px;
-		font-weight: 300;
+		font-weight: 400;
 	}
 	.facts {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 16px 40px;
+		gap: 16px clamp(40px, 4.4vw, 72px);
 	}
 	.facts dt {
 		color: var(--color-ink-3);
-		font-size: 13px;
+		font-size: 10.5px;
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
 	}
 	.facts dd {
 		margin-top: 2px;
-		font-size: 24px;
+		font-size: 26px;
 		font-weight: 400;
+		letter-spacing: -0.03em;
 	}
 	.facts small {
 		margin-left: 4px;
@@ -619,10 +797,19 @@
 	}
 
 	.mom {
+		position: relative;
 		display: flex;
-		gap: 4px;
+		gap: clamp(6px, 0.8vw, 14px);
 		height: 260px;
 		margin-top: 20px;
+	}
+	.mom::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 50%;
+		border-top: 1px dashed var(--color-line);
 	}
 	.mcol {
 		display: flex;
@@ -637,18 +824,17 @@
 	}
 	.mcol .up {
 		align-items: flex-end;
-		border-bottom: 1px solid #b9bfb5;
 	}
 	.mcol .up span,
 	.mcol .down span {
 		width: 62%;
 	}
 	.mcol .up span {
-		border-radius: 4px 4px 0 0;
+		border-radius: var(--radius) var(--radius) 0 0;
 		background: var(--color-you);
 	}
 	.mcol .down span {
-		border-radius: 0 0 4px 4px;
+		border-radius: 0 0 var(--radius) var(--radius);
 		background: var(--color-opp);
 	}
 	.mcol:hover span {
@@ -657,9 +843,9 @@
 	.maxis {
 		display: flex;
 		gap: 4px;
-		margin-top: 6px;
+		margin-top: 8px;
 		color: var(--color-ink-3);
-		font-size: 12px;
+		font-size: 11px;
 	}
 	.maxis span {
 		flex: 1;
@@ -702,7 +888,7 @@
 	}
 	.hbar {
 		display: flex;
-		height: 6px;
+		height: 5px;
 		border-radius: 3px;
 		background: var(--color-surface-2);
 	}
@@ -937,12 +1123,12 @@
 	}
 	.meter {
 		display: grid;
-		grid-template-columns: 96px 1fr 40px;
-		gap: 10px;
+		grid-template-columns: 90px 1fr 36px;
+		gap: 8px;
 		align-items: center;
-		margin-top: 12px;
+		margin-top: 10px;
 		color: var(--color-ink-2);
-		font-size: 13px;
+		font-size: 12px;
 	}
 	.meter div {
 		height: 6px;
@@ -956,7 +1142,8 @@
 		background: var(--color-green-500);
 	}
 	.meter b {
-		font-weight: 400;
+		color: var(--color-ink);
+		font-weight: 500;
 		text-align: right;
 	}
 	.table-wrap {
@@ -995,14 +1182,219 @@
 		outline-offset: -2px;
 	}
 	tbody tr.on td {
-		background: var(--color-green-100);
+		background: #eef1e8;
 		color: var(--color-ink);
 	}
 	.muted {
 		color: var(--color-ink-3);
 	}
 
+	.proc-tag {
+		background: #f3ead3;
+		color: #7a5d12;
+	}
+	.proc-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: 16px;
+		align-items: start;
+		margin-top: 8px;
+	}
+	.proc-steps {
+		margin-top: 16px;
+		list-style: none;
+	}
+	.proc-steps li {
+		display: grid;
+		grid-template-columns: 28px 1fr;
+		gap: 12px;
+		padding: 12px 0;
+		border-bottom: 1px solid var(--color-line);
+	}
+	.proc-steps li:last-child {
+		border-bottom: 0;
+	}
+	.proc-steps i {
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border-radius: 50%;
+		box-shadow: inset 0 0 0 1px var(--color-line);
+		color: var(--color-ink-2);
+		font-size: 12px;
+		font-style: normal;
+		font-weight: 600;
+	}
+	.proc-steps .done i {
+		background: var(--sage);
+		box-shadow: none;
+		color: var(--white);
+	}
+	.proc-steps .now i {
+		box-shadow: inset 0 0 0 3px var(--ink);
+	}
+	.proc-steps b {
+		display: block;
+		font-size: 14px;
+	}
+	.proc-steps span {
+		color: var(--color-ink-2);
+		font-size: 12px;
+	}
+	.proc-steps li:not(.done):not(.now) b {
+		color: var(--color-ink-2);
+		font-weight: 500;
+	}
+	.pbar {
+		height: 6px;
+		margin-top: 8px;
+		overflow: hidden;
+		border-radius: var(--radius);
+		background: var(--color-surface-2);
+	}
+	.pbar span {
+		display: block;
+		height: 100%;
+		background: var(--sage);
+	}
+
+	.note-list {
+		display: grid;
+		gap: 10px;
+		margin-top: 12px;
+	}
+	.note-block {
+		display: block;
+		width: 100%;
+		min-height: 90px;
+		padding: 12px 14px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--white);
+		font-family: var(--font-ui);
+		font-size: 14px;
+		line-height: 1.5;
+		resize: vertical;
+	}
+	.coach-note {
+		background: var(--surface);
+		resize: none;
+	}
+	.coach-note span {
+		display: block;
+		margin-bottom: 2px;
+		color: var(--muted);
+		font-size: 12px;
+	}
+
+	.backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+		display: grid;
+		place-items: center;
+		padding: 16px;
+		background: rgb(30 72 47 / 0.35);
+	}
+	.dialog {
+		position: relative;
+		width: 760px;
+		max-width: 100%;
+		max-height: 100%;
+		overflow: auto;
+		padding: 24px 28px;
+		border-radius: 12px;
+		background: var(--white);
+	}
+	.dialog h2 {
+		font-size: 22px;
+	}
+	.dialog .x {
+		position: absolute;
+		top: 18px;
+		right: 20px;
+		color: var(--muted);
+		cursor: pointer;
+	}
+	.report-groups {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 16px;
+		margin: 18px 0 6px;
+	}
+	.report-groups legend {
+		margin-bottom: 8px;
+		color: var(--ink);
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.check {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 4px 0;
+		color: var(--ink);
+		font-size: 13px;
+		cursor: pointer;
+	}
+	.check input {
+		width: 18px;
+		height: 18px;
+		accent-color: var(--ink);
+	}
+	.links {
+		color: var(--muted);
+		font-size: 13px;
+	}
+	.links button {
+		color: var(--ink);
+		font-weight: 500;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	.dialog-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+		margin-top: 20px;
+	}
+
+	@media print {
+		.page {
+			display: block;
+			-webkit-print-color-adjust: exact;
+			print-color-adjust: exact;
+		}
+		.tabs,
+		.backdrop,
+		.actions,
+		.step {
+			display: none !important;
+		}
+		#panel,
+		.split,
+		.split.wide-main {
+			display: block;
+		}
+		#panel > *,
+		.stack-col > *,
+		.split > * {
+			margin-bottom: 14px;
+		}
+		.card,
+		.hrow,
+		.mix {
+			break-inside: avoid;
+		}
+		.table-wrap {
+			max-height: none;
+			overflow: visible;
+		}
+	}
+
 	@media (max-width: 1000px) {
+		.proc-grid,
 		.split,
 		.split.wide-main {
 			grid-template-columns: 1fr;
@@ -1041,8 +1433,14 @@
 		.meters {
 			grid-template-columns: 1fr;
 		}
-		.tabs button {
-			padding: 0 12px;
+		.tabs {
+			overflow-x: auto;
+		}
+		.tabs button:first-child {
+			margin-left: 0;
+		}
+		.report-groups {
+			grid-template-columns: 1fr 1fr;
 		}
 	}
 </style>

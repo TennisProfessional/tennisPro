@@ -9,14 +9,7 @@ function rng(seed) {
 	};
 }
 
-export const matches = [
-	{ id: 'm6', title: 'Practice set vs. Daniel', date: '2026-11-14', duration: 3120, surface: 'Hard', status: 'processing', progress: 0.42 },
-	{ id: 'm5', title: 'Club ladder — Round 3', date: '2026-11-09', duration: 4380, surface: 'Hard', status: 'ready' },
-	{ id: 'm4', title: 'Serve drills', date: '2026-11-02', duration: 1260, surface: 'Clay', status: 'ready' },
-	{ id: 'm3', title: 'Doubles warm-up', date: '2026-10-26', duration: 2040, surface: 'Hard', status: 'queued' },
-	{ id: 'm2', title: 'UF rec league — Week 4', date: '2026-10-19', duration: 5220, surface: 'Hard', status: 'ready' },
-	{ id: 'm1', title: 'HPG test clip', date: '2026-10-26', duration: 180, surface: 'Hard', status: 'ready' }
-];
+export const matches = [];
 
 export function analysisFor(id) {
 	const match = matches.find((m) => m.id === id) ?? matches.find((m) => m.status === 'ready');
@@ -125,3 +118,27 @@ export function clock(s) {
 	const mm = String(m).padStart(h ? 2 : 1, '0'), ss = String(sec).padStart(2, '0');
 	return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
+
+export const players = [];
+
+// look up one player
+export function getPlayer(id) {
+	return players.find((p) => p.id === id);
+}
+
+export const whatsNew = [];
+
+export const needsAttention = [];
+
+export const gettingStarted = [
+	{ kind: 'ready', tag: 'Done', title: 'Create your account', text: "You're signed in and ready to go.", progress: 100 },
+	{ kind: 'processing', tag: 'Next', title: 'Upload your first match', text: 'An MP4 filmed from behind one baseline works best.', action: 'Upload match' },
+	{ kind: 'note', tag: 'Then', title: 'See your analysis', text: 'Rallies, shots and court position, about 10 minutes after uploading.', action: "What you'll see" }
+];
+
+export const coachNotes = [];
+
+export const homeStats = {
+	player: [['Matches analyzed', '0'], ['Court time', '0m'], ['Rallies tracked', '0'], ['Shots tracked', '0'], ['Longest rally', '—']],
+	coach: [['Players', '0'], ['Matches analyzed', '0'], ['Avg rallies won', '—'], ['Notes sent', '0'], ['New this week', '0']]
+};
