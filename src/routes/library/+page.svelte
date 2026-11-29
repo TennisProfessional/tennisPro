@@ -4,7 +4,7 @@
     import { resolve } from '$app/paths';
     import { session } from '$lib/auth.svelte.js';
     import { videoLibrary } from '$lib/stores/videos.svelte.js';
-    import { analysisFor, clock, matches, getPlayer } from '$lib/mock/matches.js';
+    import { analysisFor, clock, matches } from '$lib/mock/matches.js';
     import Frame from '$lib/analysis/Frame.svelte';
     import Icon from '$lib/ui/Icon.svelte';
     import PlayerPicker from '$lib/PlayerPicker.svelte';
@@ -22,9 +22,9 @@
     let filter = $state('All');
     let query = $state('');
     let uploading = $state(false);
+    let confirmRemove = $state(false);
 
-    const playerId = $derived(page.url.searchParams.get('player') ?? 'all');
-    const player = $derived(getPlayer(playerId));
+    const playerId = $derived(page.url.searchParams.get('player'));
 
     const shown = $derived(
         matches
@@ -42,11 +42,18 @@
     const stats = Object.fromEntries(
         matches.filter((m) => m.status === 'ready').map((m) => [m.id, analysisFor(m.id).summary])
     );
-    const lede = $derived(
-        matches.length === 0
-            ? 'No matches yet'
-            : `${isCoach ? `${player?.name ?? 'All players'} · ` : ''}${matches.length} matches · ${readyCount} ready to review`
-    );
+    const lede = $derived.by(() => {
+        if (isCoach && !playerId) {
+            return 'Pick a player to see their uploads';
+        }
+        if (matches.length > 0) {
+            return `${matches.length} matches · ${readyCount} ready to review`;
+        }
+        if (videoLibrary.videos.length > 0) {
+            return `${videoLibrary.videos.length} uploads`;
+        }
+        return 'No matches yet';
+    });
 
     // date label for a card
     function fmtDate(d) {
@@ -58,6 +65,12 @@
         const url = new URL(page.url);
         url.searchParams.set('player', ids[0]);
         goto(url, { replaceState: true, noScroll: true });
+    }
+
+    function removeVideo() {
+        videoLibrary.videos = videoLibrary.videos.filter((v) => v.id !== selectedVideoId);
+        selectedVideoId = null;
+        confirmRemove = false;
     }
 
     // select a failed card
@@ -81,7 +94,7 @@
 
 {#if isCoach}
     <div class="picker">
-        <PlayerPicker all selected={[playerId]} onchange={pickPlayer} />
+        <PlayerPicker selected={[playerId]} onchange={pickPlayer} />
     </div>
 {/if}
 
@@ -97,16 +110,18 @@
             <input type="search" placeholder="Search matches" aria-label="Search matches" bind:value={query} />
         </label>
     {/if}
-    <button type="button" class="btn upload-btn" onclick={() => (uploading = true)}>
-        <Icon name="upload" size={18} />
-        {isCoach && player ? `Upload for ${player.name.split(' ')[0]}` : 'Upload match'}
-    </button>
+    {#if !isCoach}
+        <button type="button" class="btn upload-btn" onclick={() => (uploading = true)}>
+            <Icon name="upload" size={18} />
+            Upload match
+        </button>
+    {/if}
 </div>
 
 {#if videoLibrary.videos.length > 0}
     <section class="library-layout" class:has-selection={selectedVideo} aria-labelledby="uploads-h">
         <div>
-            <h2 id="uploads-h" class="section">Your uploads</h2>
+            <h2 id="uploads-h" class="section">{isCoach ? 'Uploads' : 'Your uploads'}</h2>
             <div class="video-grid">
                 {#each videoLibrary.videos as video (video.id)}
                     <button
@@ -134,6 +149,18 @@
 
                 <h3>{selectedVideo.name}</h3>
                 <p>Uploaded: {selectedVideo.uploadedAt.toLocaleDateString()}</p>
+
+                {#if !isCoach}
+                    {#if confirmRemove}
+                        <p class="remove-question">Remove this video?</p>
+                        <div class="remove-row">
+                            <button type="button" class="btn btn-outline" onclick={() => (confirmRemove = false)}>Cancel</button>
+                            <button type="button" class="btn remove-btn" onclick={removeVideo}>Remove</button>
+                        </div>
+                    {:else}
+                        <button type="button" class="btn btn-outline remove-open" onclick={() => (confirmRemove = true)}>Remove video</button>
+                    {/if}
+                {/if}
             </aside>
         {/if}
     </section>
@@ -392,6 +419,32 @@
     margin-top: 4px;
     color: var(--muted);
     font-size: 13px;
+}
+
+.remove-open {
+    width: 100%;
+    margin-top: 16px;
+}
+
+.video-sidebar .remove-question {
+    margin-top: 16px;
+    color: var(--ink);
+    font-weight: 500;
+}
+
+.remove-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.remove-row .btn {
+    flex: 1;
+}
+
+.remove-btn {
+    background: #b3261e;
+    color: var(--white);
 }
 
 .sidebar-video {

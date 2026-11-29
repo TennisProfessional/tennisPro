@@ -43,12 +43,10 @@
 		return `${Math.round(v * 100)}%`;
 	}
 
-	// open upload dialog
 	function openUpload() {
 		uploading = true;
 	}
 
-	// close upload dialog
 	function closeUpload() {
 		uploading = false;
 	}

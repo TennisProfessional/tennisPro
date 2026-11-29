@@ -121,7 +121,6 @@ export function clock(s) {
 
 export const players = [];
 
-// look up one player
 export function getPlayer(id) {
 	return players.find((p) => p.id === id);
 }
@@ -130,10 +129,24 @@ export const whatsNew = [];
 
 export const needsAttention = [];
 
+const accountCard = { kind: 'ready', tag: 'Done', title: 'Create your account', text: "You're signed in and ready to go.", progress: 100 };
+
 export const gettingStarted = [
-	{ kind: 'ready', tag: 'Done', title: 'Create your account', text: "You're signed in and ready to go.", progress: 100 },
+	accountCard,
 	{ kind: 'processing', tag: 'Next', title: 'Upload your first match', text: 'An MP4 filmed from behind one baseline works best.', action: 'Upload match' },
 	{ kind: 'note', tag: 'Then', title: 'See your analysis', text: 'Rallies, shots and court position, about 10 minutes after uploading.', action: "What you'll see" }
+];
+
+export const gettingStartedUploaded = [
+	accountCard,
+	{ kind: 'ready', tag: 'Done', title: 'Upload your first match', text: 'Your match is saved in your library.', progress: 100 },
+	{ kind: 'processing', tag: 'Next', title: 'See your analysis', text: 'Rallies, shots and court position, once your match is analyzed.', action: "What you'll see" }
+];
+
+export const coachGettingStarted = [
+	accountCard,
+	{ kind: 'processing', tag: 'Next', title: 'Share your coach code', text: 'Players enter it in their Account settings to join you.', action: 'See players' },
+	{ kind: 'note', tag: 'Then', title: "See your players' matches", text: 'Watch the videos your players upload.', action: 'Open library' }
 ];
 
 export const coachNotes = [];

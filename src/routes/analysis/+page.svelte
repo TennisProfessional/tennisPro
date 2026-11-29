@@ -123,14 +123,12 @@
 		goto(url.pathname + url.search, { replaceState: true, noScroll: true });
 	}
 
-	// open report dialog
 	async function openReport() {
 		reportOpen = true;
 		await tick();
 		dialogEl?.querySelector('button')?.focus();
 	}
 
-	// close report dialog
 	function closeReport() {
 		reportOpen = false;
 		reportBtn?.focus();
@@ -151,7 +149,6 @@
 		window.print();
 	}
 
-	// dialog keys
 	function dialogKeys(e) {
 		if (reportOpen && e.key === 'Escape') {
 			closeReport();

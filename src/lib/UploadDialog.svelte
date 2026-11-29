@@ -1,13 +1,12 @@
 <script>
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import Icon from '$lib/ui/Icon.svelte';
-	import PlayerPicker from '$lib/PlayerPicker.svelte';
-	import { players } from '$lib/mock/matches.js';
-	import { session } from '$lib/auth.svelte.js';
+	import { addVideo } from '$lib/stores/videos.svelte.js';
 
 	let { open, onclose } = $props();
 
-	const isCoach = $derived(session.profile?.role === 'coach');
-	const steps = ['Choose video', 'Match details', 'Upload'];
+	const steps = ['Choose video', 'Match details'];
 	const surfaces = ['Hard', 'Clay', 'Grass'];
 	const types = ['Singles', 'Doubles', 'Practice'];
 
@@ -17,11 +16,9 @@
 	let date = $state('');
 	let surface = $state('Hard');
 	let type = $state('Singles');
-	let forPlayer = $state(['maya']);
+	let error = $state('');
 	let dialog = $state();
 	let opener = null;
-
-	const firstName = $derived((players.find((p) => p.id === forPlayer[0])?.name ?? '').split(' ')[0]);
 
 	$effect(() => {
 		if (open) {
@@ -30,6 +27,7 @@
 		} else {
 			step = 1;
 			file = null;
+			error = '';
 			opener?.focus?.();
 			opener = null;
 		}
@@ -52,16 +50,26 @@
 	// take the chosen file to step 2
 	function fileChosen(event) {
 		const picked = event.target.files[0];
+		event.target.value = '';
 		if (!picked) {
 			return;
 		}
+		if (picked.type !== 'video/mp4') {
+			error = 'Please choose an MP4 video.';
+			return;
+		}
+		error = '';
 		file = picked;
 		name = picked.name.replace(/\.[^.]+$/, '');
 		step = 2;
-		event.target.value = '';
 	}
 
-	// file size as text
+	function startUpload() {
+		addVideo(file);
+		onclose?.();
+		goto(resolve('/library'));
+	}
+
 	function sizeText(bytes) {
 		return bytes > 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`;
 	}
@@ -97,19 +105,15 @@
 						<input class="hidden-input" type="file" accept=".mp4,video/mp4" onchange={fileChosen} />
 					</label>
 				</div>
+				{#if error}
+					<p class="error" role="alert">{error}</p>
+				{/if}
 				<ul class="reqs">
-					<li>MP4 video, up to 9 hours</li>
+					<li>MP4 video</li>
 					<li>Filmed from behind one baseline, whole court in view</li>
-					<li>You can save up to 5 matches</li>
 				</ul>
 			{:else}
 				<h2 id="upload-title" class="title">Match details</h2>
-				{#if isCoach}
-					<p class="field-label">Which player is this for?</p>
-					<div class="mb-4">
-						<PlayerPicker selected={forPlayer} onchange={(ids) => (forPlayer = ids)} />
-					</div>
-				{/if}
 				<div class="file-row flex items-center gap-3">
 					<span class="tag mp4">MP4</span>
 					<span class="file-name">{file?.name}</span>
@@ -133,9 +137,7 @@
 				</div>
 				<div class="actions flex justify-end gap-2">
 					<button type="button" class="btn btn-outline" onclick={() => (step = 1)}>Back</button>
-					<button type="button" class="btn btn-primary" disabled title="Coming soon">
-						{isCoach && firstName ? `Upload for ${firstName}` : 'Upload match'}
-					</button>
+					<button type="button" class="btn btn-primary" onclick={startUpload}>Upload match</button>
 				</div>
 			{/if}
 		</div>
@@ -305,8 +307,9 @@
 	.actions {
 		margin-top: 24px;
 	}
-	.btn:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
+	.error {
+		margin-top: 12px;
+		font-size: 13px;
+		color: #b3261e;
 	}
 </style>
