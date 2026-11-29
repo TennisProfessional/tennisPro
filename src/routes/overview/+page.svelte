@@ -5,25 +5,30 @@
 	import { hideTip, showTip } from '$lib/analysis/tip.svelte.js';
 	import Icon from '$lib/ui/Icon.svelte';
 	import UploadDialog from '$lib/UploadDialog.svelte';
-	import { analysisFor, clock, matches } from '$lib/mock/matches.js';
+	import { clock, getAnalysis, getMatches } from '$lib/mock/matches.js';
 
-	const done = matches
-		.filter((m) => m.status === 'ready')
-		.map((m) => {
-			const a = analysisFor(m.id);
-			return { ...m, a, winPct: a.h2h.near.won / a.summary.rallies };
-		})
-		.sort((x, y) => x.date.localeCompare(y.date));
-	const pending = matches.filter((m) => m.status !== 'ready');
-	const latest = done.at(-1);
+	const matches = $derived(getMatches());
+	const done = $derived(
+		matches
+			.filter((m) => m.status === 'ready')
+			.map((m) => {
+				const a = getAnalysis(m.id);
+				const won = a.h2h.near.won;
+				return { ...m, a, winPct: won === null ? null : won / a.summary.rallies };
+			})
+			.sort((x, y) => x.date.localeCompare(y.date))
+	);
+	const pending = $derived(matches.filter((m) => m.status !== 'ready'));
+	const latest = $derived(done.at(-1));
+	const scored = $derived(done.filter((m) => m.winPct !== null));
 
-	const totals = [
+	const totals = $derived([
 		['Matches analyzed', done.length],
 		['Court time', hours(done.reduce((s, m) => s + m.duration, 0))],
 		['Rallies tracked', done.reduce((s, m) => s + m.a.summary.rallies, 0).toLocaleString()],
 		['Shots tracked', done.reduce((s, m) => s + m.a.summary.shots, 0).toLocaleString()],
 		['Longest rally', `${Math.max(...done.map((m) => m.a.summary.longestRally))} shots`]
-	];
+	]);
 
 	// hours and minutes label
 	function hours(s) {
@@ -76,18 +81,23 @@
 			<div class="latest-body">
 				<p class="meta">Latest match · {day(latest.date, { month: 'long', day: 'numeric' })}</p>
 				<h2 id="latest-h">{latest.title}</h2>
-				<p class="result">
-					You won <b class="num">{latest.a.h2h.near.won}</b> of <span class="num">{latest.a.summary.rallies}</span> rallies
-				</p>
+				{#if latest.winPct !== null}
+					<p class="result">
+						You won <b class="num">{latest.a.h2h.near.won}</b> of <span class="num">{latest.a.summary.rallies}</span> rallies
+					</p>
+				{/if}
 				<dl class="facts">
 					<div><dt>Length</dt><dd class="num">{clock(latest.duration)}</dd></div>
 					<div><dt>Shots</dt><dd class="num">{latest.a.summary.shots}</dd></div>
-					<div><dt>Top serve</dt><dd class="num">{latest.a.summary.serveSpeed}<small>km/h</small></dd></div>
+					{#if latest.a.summary.serveSpeed !== null}
+						<div><dt>Top serve</dt><dd class="num">{latest.a.summary.serveSpeed}<small>km/h</small></dd></div>
+					{/if}
 				</dl>
 				<a class="btn btn-quiet open" href="{resolve('/analysis')}?id={latest.id}">Open analysis <Icon name="arrow" size={16} /></a>
 			</div>
 		</section>
 
+		{#if scored.length}
 		<section class="card pad" aria-labelledby="trend-h">
 			<div class="row">
 				<h2 id="trend-h">Rallies won by match</h2>
@@ -95,7 +105,7 @@
 			</div>
 			<div class="chart">
 				<div class="ref" style="bottom: 50%"><span>50%</span></div>
-				{#each done as m}
+				{#each scored as m}
 					<div class="bcol" role="img" aria-label="{m.title}: {pct(m.winPct)} of rallies won"
 						onpointermove={(e) => showTip(e, m.title, [`${pct(m.winPct)} of rallies`, day(m.date)])}
 						onpointerleave={hideTip}>
@@ -105,9 +115,10 @@
 				{/each}
 			</div>
 			<div class="xaxis">
-				{#each done as m}<span>{day(m.date)}</span>{/each}
+				{#each scored as m}<span>{day(m.date)}</span>{/each}
 			</div>
 		</section>
+		{/if}
 
 		<section class="card" aria-labelledby="recent-h">
 			<div class="row pad-x"><h2 id="recent-h">Recent matches</h2><a class="link" href={resolve('/library')}>View library</a></div>
@@ -120,7 +131,7 @@
 							<td>{day(m.date)}</td>
 							<td class="r num">{clock(m.duration)}</td>
 							<td class="r num">{m.a.summary.rallies}</td>
-							<td class="r num">{pct(m.winPct)}</td>
+							<td class="r num">{m.winPct === null ? '—' : pct(m.winPct)}</td>
 						</tr>
 					{/each}
 				</tbody>

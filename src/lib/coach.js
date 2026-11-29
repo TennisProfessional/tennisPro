@@ -3,6 +3,7 @@ import { db } from '$lib/firebase.js';
 import { session } from '$lib/auth.svelte.js';
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+let askedFor = null;
 
 function randomCode() {
 	let code = '';
@@ -51,10 +52,25 @@ export function linkCoach(code) {
 	});
 }
 
+// make a code once for a coach who doesn't have one yet
+export function ensureCoachCode() {
+	if (!session.profile || session.profile.coachCode || askedFor === session.user.uid) {
+		return;
+	}
+	askedFor = session.user.uid;
+	createCoachCode().catch(() => {
+		askedFor = null;
+	});
+}
+
 // list this coach's players as they change
 export function watchMyPlayers(callback) {
 	const myPlayers = query(collection(db, 'users'), where('coachId', '==', session.user.uid));
 	return onSnapshot(myPlayers, (snap) => {
 		callback(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
 	});
+}
+
+export function initials(name) {
+	return name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();
 }

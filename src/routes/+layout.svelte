@@ -5,6 +5,7 @@
 	import { isNewUser, session } from '$lib/auth.svelte.js';
 	import './layout.css';
 	import { signOutUser } from '$lib/auth.svelte.js';
+	import { demo, toggleDemo } from '$lib/analysis/demo.svelte.js';
 
 	let { children } = $props();
 
@@ -74,6 +75,7 @@
 							<b>{session.user.displayName}</b>
 							<span>{isCoach ? 'Coach' : 'Player'}</span>
 						</div>
+						<button type="button" class="demo-row" role="switch" aria-checked={demo.on} onclick={toggleDemo}>Demo<span class="switch" class:on={demo.on}></span></button>
 						<a href={resolve('/settings')} onclick={() => (menuOpen = false)}>Account settings</a>
 						<button type="button" onclick={signOutUser}>Sign out</button>
 					</div>
@@ -148,5 +150,36 @@
 	.profile-menu a:hover,
 	.profile-menu button:hover {
 		background: var(--surface);
+	}
+	.profile-menu .demo-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+	.switch {
+		position: relative;
+		flex: none;
+		width: 40px;
+		height: 22px;
+		border-radius: 999px;
+		background: var(--line);
+		transition: background 0.2s;
+	}
+	.switch::after {
+		content: '';
+		position: absolute;
+		top: 2px;
+		left: 2px;
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		background: var(--white);
+		transition: transform 0.2s;
+	}
+	.switch.on {
+		background: var(--sage);
+	}
+	.switch.on::after {
+		transform: translateX(18px);
 	}
 </style>
