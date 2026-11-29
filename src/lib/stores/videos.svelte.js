@@ -1,23 +1,20 @@
-import { goto } from '$app/navigation';
-import { resolve } from '$app/paths';
-
-export const videoLibrary = $state({ videos: [] });
+export const videoLibrary = $state({
+    videos: []
+});
 
 export function addVideo(file) {
-	videoLibrary.videos.push({
-		id: crypto.randomUUID(),
-		name: file.name,
-		file,
-		url: URL.createObjectURL(file),
-		uploadedAt: new Date()
-	});
-}
+    const video = {
+        id: crypto.randomUUID(),
+        name: file.name,
+        file: file,
+        url: URL.createObjectURL(file),
+        uploadedAt: new Date(),
+        date: new Date().toISOString().slice(0, 10),
+        surface: '',
+        type: '',
+        status: 'processing',
+        player: ''
+    };
 
-export function uploadFromInput(event) {
-	const input = event.currentTarget;
-	const file = input.files?.[0];
-	if (!file) return;
-	addVideo(file);
-	input.value = '';
-	goto(resolve('/library'));
+    videoLibrary.videos.push(video);
 }

@@ -4,14 +4,8 @@
 
 <div class="frame">
 	<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-		<defs>
-			<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0" stop-color="#1c241d" />
-				<stop offset="1" stop-color="#26332a" />
-			</linearGradient>
-		</defs>
-		<rect width="160" height="90" fill="url(#sky)" />
-		<polygon points="50,14 110,14 140,84 20,84" fill="#3f7d3a" />
+		<rect width="160" height="90" fill="var(--sage)" />
+		<polygon points="50,14 110,14 140,84 20,84" fill="var(--court)" />
 		<g fill="none" stroke="rgb(255 255 255 / 0.85)" stroke-width="0.6">
 			<polygon points="50,14 110,14 140,84 20,84" />
 			<line x1="57.5" y1="14" x2="41" y2="84" />
@@ -39,7 +33,7 @@
 		aspect-ratio: 16 / 9;
 		overflow: hidden;
 		border-radius: inherit;
-		background: #1c241d;
+		background: var(--sage);
 	}
 	svg {
 		position: absolute;
