@@ -4,7 +4,6 @@ import { session } from '$lib/auth.svelte.js';
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
-// random coach code
 function randomCode() {
 	let code = '';
 	for (let i = 0; i < 6; i++) {
@@ -13,7 +12,6 @@ function randomCode() {
 	return code;
 }
 
-// make a code for this coach
 export function createCoachCode() {
 	if (session.profile?.coachCode) {
 		return Promise.resolve();
@@ -39,7 +37,6 @@ export function createCoachCode() {
 	});
 }
 
-// link this player to a coach
 export function linkCoach(code) {
 	return getDoc(doc(db, 'coachCodes', code.trim().toUpperCase())).then((snap) => {
 		if (!snap.exists()) {

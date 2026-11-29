@@ -8,7 +8,6 @@
 	const photo = $derived(session.user?.photoURL ?? '');
 	const initial = $derived((name || email || '?').charAt(0).toUpperCase());
 
-	let units = $state('kmh');
 	let code = $state('');
 	let pending = $state(false);
 	let error = $state('');
@@ -28,7 +27,6 @@
 		error = '';
 	}
 
-	// link coach button
 	async function onLinkCoach() {
 		pending = true;
 		error = '';
@@ -48,7 +46,7 @@
 
 <main class="py-4">
 	<h1 class="page-title">Account settings</h1>
-	<p class="lede">Manage your profile, coach and preferences</p>
+	<p class="lede">Manage your profile and coach</p>
 
 	<div class="settings">
 		<section id="profile" class="set-section">
@@ -82,7 +80,7 @@
 			</div>
 		</section>
 
-		<section id="coach" class="set-section">
+		<section id="coach" class="set-section last">
 			<h3>Coach</h3>
 			{#if isCoach}
 				<p class="sub lede">Your coach code</p>
@@ -123,27 +121,6 @@
 					<p class="code-message error" role="alert">{error}</p>
 				{/if}
 			{/if}
-		</section>
-
-		<section id="preferences" class="set-section last">
-			<h3>Preferences</h3>
-			<div class="set-row">
-				<span class="k" id="units-label">Speed units</span>
-				<div class="seg-sm" role="group" aria-labelledby="units-label">
-					<button
-						type="button"
-						class:on={units === 'kmh'}
-						aria-pressed={units === 'kmh'}
-						onclick={() => (units = 'kmh')}>km/h</button
-					>
-					<button
-						type="button"
-						class:on={units === 'mph'}
-						aria-pressed={units === 'mph'}
-						onclick={() => (units = 'mph')}>mph</button
-					>
-				</div>
-			</div>
 		</section>
 	</div>
 </main>
@@ -249,26 +226,6 @@
 		opacity: 0.5;
 		cursor: not-allowed;
 	}
-	.seg-sm {
-		display: inline-flex;
-		gap: 2px;
-		padding: 3px;
-		border-radius: var(--radius);
-		background: var(--surface);
-	}
-	.seg-sm button {
-		padding: 6px 14px;
-		border-radius: 9px;
-		font-size: 13px;
-		color: var(--muted);
-		cursor: pointer;
-	}
-	.seg-sm button.on {
-		background: var(--white);
-		color: var(--ink);
-		box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
-	}
-	.seg-sm button:focus-visible,
 	.code-input:focus-visible {
 		outline: 2px solid var(--court);
 		outline-offset: 2px;

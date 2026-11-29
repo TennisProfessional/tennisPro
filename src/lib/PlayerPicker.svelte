@@ -1,9 +1,15 @@
 <script>
-	import { players } from '$lib/mock/matches.js';
+	import { watchMyPlayers } from '$lib/coach.js';
 
 	let { selected = [], all = false, multiple = false, onchange } = $props();
+	let players = $state([]);
 
-	// initials for an avatar
+	$effect(() => {
+		return watchMyPlayers((list) => {
+			players = list;
+		});
+	});
+
 	function initials(name) {
 		return name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();
 	}
@@ -27,7 +33,7 @@
 	{/if}
 	{#each players as player (player.id)}
 		<button type="button" class="chip" aria-pressed={selected.includes(player.id)} onclick={() => pick(player.id)}>
-			<span class="avatar" style="background: {player.color}">{initials(player.name)}</span>
+			<span class="avatar" style="background: var(--sage)">{initials(player.name ?? '?')}</span>
 			{player.name}
 		</button>
 	{/each}

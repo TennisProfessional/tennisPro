@@ -1,19 +1,21 @@
 <!-- AI Assistance was used to create and implement the button functionality for this page -->
 <script>
 	import {addVideo} from '$lib/stores/videos.svelte.js';
-	import { goto } from '$app/navigation';
+	import { videoLibrary } from '$lib/stores/videos.svelte.js';
 	import { resolve } from '$app/paths';
 	import { session } from '$lib/auth.svelte.js';
 	import UploadDialog from '$lib/UploadDialog.svelte';
-	import { matches, whatsNew, needsAttention, gettingStarted, homeStats } from '$lib/mock/matches.js';
+	import { matches, whatsNew, needsAttention, gettingStarted, gettingStartedUploaded, coachGettingStarted, homeStats } from '$lib/mock/matches.js';
 
 	const isCoach = $derived(session.profile?.role === 'coach');
 	const firstVisit = $derived(matches.length === 0);
-	const cards = $derived(firstVisit ? gettingStarted : isCoach ? needsAttention : whatsNew);
+	const uploadCount = $derived(videoLibrary.videos.length);
+	const startCards = $derived(isCoach ? coachGettingStarted : uploadCount > 0 ? gettingStartedUploaded : gettingStarted);
+	const cards = $derived(firstVisit ? startCards : isCoach ? needsAttention : whatsNew);
 	const stats = $derived(isCoach ? homeStats.coach : homeStats.player);
 	const heading = $derived(firstVisit ? 'Getting started' : isCoach ? 'Needs your attention' : "What's new");
 	const subheading = $derived(
-		firstVisit ? 'Three steps to your first analysis' : isCoach ? 'New uploads and players to check on' : 'Since your last visit'
+		firstVisit ? (isCoach ? 'Three steps to start coaching' : 'Three steps to your first analysis') : isCoach ? 'New uploads and players to check on' : 'Since your last visit'
 	);
 	const tagClass = { ready: 'ready', note: 'coachnote', processing: 'queue' };
 	const links = {
@@ -21,17 +23,17 @@
 		'Review': '/analysis',
 		'Read notes': '/analysis',
 		'See your analysis': '/analysis',
-		"What you'll see": '/analysis'
+		"What you'll see": '/analysis',
+		'See players': '/players',
+		'Open library': '/library'
 	};
 
 	let uploading = $state(false);
 
-	// close the upload dialog
 	function closeUpload() {
 		uploading = false;
 	}
 
-	// home page upload handler
 	function videoUpload(event) {
 		const file = event.target.files[0];
 		if (!file) return;
@@ -40,7 +42,6 @@
 
 		console.log("Video added to library:", file.name);
 		event.target.value = "";
-		goto(resolve('/library'));
 	}
 </script>
 
@@ -53,18 +54,11 @@
 	<div class="hero-copy">
 		<h1 class="home-title">Welcome, <i>{isCoach ? 'coach' : 'player'}</i></h1>
 		<div class="hero-buttons">
-			{#if isCoach && !firstVisit}
-				<button type="button" class="upload-button solid" onclick={() => (uploading = true)}>
-					<span>UPLOAD FOR A PLAYER</span>
-					<svg aria-hidden="true" class="upload-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
-						<path d="M12 19V5m0 0L6 11m6-6 6 6" />
-					</svg>
-				</button>
-				<a class="upload-button ghost" href={resolve('/players')}><span>SEE PLAYERS</span><span aria-hidden="true">→</span></a>
+			{#if isCoach}
+				<a class="upload-button solid" href={resolve('/players')}><span>SEE PLAYERS</span><span aria-hidden="true">→</span></a>
 			{:else}
-				<label class="upload-button solid">
-					<input class="upload-input" type="file" accept=".mp4,video/mp4" onchange={videoUpload}/>
-					<span>{firstVisit ? 'UPLOAD YOUR FIRST MATCH' : 'UPLOAD MATCH'}</span>
+				<button type="button" class="upload-button solid" onclick={() => (uploading = true)}>
+					<span>{uploadCount > 0 ? 'UPLOAD MATCH' : 'UPLOAD YOUR FIRST MATCH'}</span>
 					<svg
 						aria-hidden="true"
 						class="upload-arrow"
@@ -74,7 +68,7 @@
 					>
 						<path d="M12 19V5m0 0L6 11m6-6 6 6" />
 					</svg>
-				</label>
+				</button>
 				{#if !firstVisit}
 					<a class="upload-button ghost" href={resolve('/overview')}><span>SEE OVERVIEW</span><span aria-hidden="true">→</span></a>
 				{/if}
@@ -95,10 +89,7 @@
 				{#if card.progress !== undefined}
 					<div class="bar" role="progressbar" aria-valuenow={card.progress} aria-valuemin="0" aria-valuemax="100"><span style="width: {card.progress}%"></span></div>
 				{:else if card.action === 'Upload match'}
-					<label class="link cursor-pointer">
-						<input class="upload-input" type="file" accept=".mp4,video/mp4" onchange={videoUpload}/>
-						{card.action} →
-					</label>
+					<button type="button" class="link text-left cursor-pointer" onclick={() => (uploading = true)}>{card.action} →</button>
 				{:else if card.action && links[card.action]}
 					<a class="link" href={resolve(links[card.action])}>{card.action} →</a>
 				{:else if card.action}
