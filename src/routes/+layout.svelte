@@ -2,12 +2,12 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { isNewUser, session } from '$lib/auth.svelte.js';
-	import Header from './Header.svelte';
+	import { isNewUser, session, signOutUser } from '$lib/auth.svelte.js';
+	import Icon from '$lib/ui/Icon.svelte';
+	import Logo from '$lib/ui/Logo.svelte';
+	import { uploadFromInput } from '$lib/stores/videos.svelte.js';
 	import './layout.css';
-	import { signOutUser } from '$lib/auth.svelte.js';
-	import { Navbar, NavBrand, NavLi, NavUl, NavHamburger } from "flowbite-svelte";
-	
+
 	let { children } = $props();
 
 	const gates = ['/login', '/newusercreation'];
@@ -22,42 +22,194 @@
 		if (gate && page.route.id !== gate) goto(resolve(gate));
 		else if (!gate && gates.includes(page.route.id)) goto(resolve('/'));
 	});
+
+	const nav = [
+		{ href: '/', label: 'Overview', icon: 'home' },
+		{ href: '/library', label: 'Library', icon: 'film' },
+		{ href: '/analysis', label: 'Analysis', icon: 'chart' }
+	];
+
+	const name = $derived(session.user?.displayName ?? '');
+	const initials = $derived(name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase());
 </script>
 
 <svelte:head>
-	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet"/>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet" />
 </svelte:head>
 
-<div class="flex min-h-screen flex-col bg-[#1e482f] text-zinc-900">
-	{#if page.route.id !== '/login'}
-	<Navbar fluid={true} class="relative border-b border-white/20 !bg-[#1e482f] px-6 py-3">
-	<NavBrand href="/">
-		<img src="images/logo.png" class="me-3 h-6 sm:h-6" alt="TennisPro Logo" />
-	</NavBrand>
-
-<div class="flex items-center gap-3 md:order-2">
-  {#if session.user}
-  	{#if session.user.photoURL}
-  		<img src={session.user.photoURL} class="h-8 w-8 rounded-full object-cover" alt="Profile" referrerpolicy="no-referrer"/>
+{#if gates.includes(page.route.id)}
+	{#if allowed}{@render children()}{/if}
+{:else}
+	<div class="app">
+		<header class="top">
+			<a class="brand" href={resolve('/')}><Logo />TennisPro</a>
+			{#if session.user}
+				<div class="who">
+					<label class="btn btn-primary upload">
+						<input class="sr-file" type="file" accept=".mp4,video/mp4" onchange={uploadFromInput} />
+						<Icon name="upload" size={18} />
+						<span>Upload match</span>
+					</label>
+					{#if session.user.photoURL}
+						<img class="avatar" src={session.user.photoURL} alt="" referrerpolicy="no-referrer" />
+					{:else}
+						<span class="avatar" aria-hidden="true">{initials}</span>
+					{/if}
+					<button class="signout" type="button" onclick={signOutUser} aria-label="Sign out" title="Sign out">
+						<Icon name="logout" size={18} />
+					</button>
+				</div>
 			{/if}
-			<!-- h1 class="figma-text" -->
-			<button type="button" onclick={signOutUser} class="app-header cursor-pointer text-[#f0ebdd] hover:text-white">
-			Sign out
-			</button>
-  				{/if}
-  				<NavHamburger />
-			</div>
-			<NavUl class="app-header md:absolute md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2">
-				<NavLi href="/">Dashboard</NavLi>
-				<NavLi href="/library">Library</NavLi>
-  			</NavUl>
-		</Navbar>
-	{/if}
+		</header>
 
+		<nav class="rail" aria-label="Main">
+			{#each nav as n}
+				<a href={resolve(n.href)} aria-current={page.route.id === n.href ? 'page' : undefined}>
+					<span class="ico"><Icon name={n.icon} /></span>
+					{n.label}
+				</a>
+			{/each}
+		</nav>
 
-	<main class="flex w-full flex-1 flex-col p-4">
-		{#if allowed}
-			{@render children()}
-		{/if}
-	</main>
-</div>
+		<main>
+			{#if allowed}{@render children()}{/if}
+		</main>
+	</div>
+{/if}
+
+<style>
+	.app {
+		display: grid;
+		grid-template-columns: 84px minmax(0, 1fr);
+		grid-template-rows: auto 1fr;
+		min-height: calc(100vh - 24px);
+		margin: 12px;
+		border-radius: 20px;
+		background: var(--color-canvas);
+	}
+	.top {
+		grid-column: 1 / -1;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 14px 24px 14px 26px;
+		border-bottom: 1px solid var(--color-line);
+	}
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		font-size: 18px;
+		font-weight: 600;
+		letter-spacing: -0.01em;
+	}
+	.who {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.avatar {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		background: var(--color-green-100);
+		color: var(--color-green-800);
+		font-size: 13px;
+		font-weight: 600;
+		object-fit: cover;
+	}
+	.signout {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 10px;
+		color: var(--color-ink-3);
+		cursor: pointer;
+	}
+	.signout:hover {
+		background: var(--color-surface);
+		color: var(--color-ink);
+	}
+	.upload:focus-within {
+		outline: 2px solid var(--color-green-700);
+		outline-offset: 2px;
+	}
+	.rail {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 18px 10px;
+		border-right: 1px solid var(--color-line);
+	}
+	.rail a {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 5px;
+		padding: 6px 0;
+		color: var(--color-ink-3);
+		font-size: 12px;
+	}
+	.ico {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 36px;
+		border-radius: 10px;
+		transition: background-color 0.15s;
+	}
+	.rail a:hover .ico {
+		background: var(--color-surface);
+	}
+	.rail a[aria-current='page'] {
+		color: var(--color-ink);
+		font-weight: 500;
+	}
+	.rail a[aria-current='page'] .ico {
+		background: var(--color-ink);
+		color: #fff;
+	}
+	main {
+		min-width: 0;
+		padding: 24px 28px 40px;
+	}
+
+	@media (max-width: 760px) {
+		.app {
+			display: block;
+			min-height: 100vh;
+			margin: 0;
+			border-radius: 0;
+			padding-bottom: calc(68px + env(safe-area-inset-bottom));
+		}
+		.top {
+			padding: 12px 16px;
+		}
+		.upload span {
+			display: none;
+		}
+		.upload {
+			width: 40px;
+			padding: 0;
+		}
+		.rail {
+			position: fixed;
+			inset: auto 0 0;
+			z-index: 40;
+			flex-direction: row;
+			justify-content: space-around;
+			padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+			border-top: 1px solid var(--color-line);
+			border-right: 0;
+			background: var(--color-canvas);
+		}
+		main {
+			padding: 18px 16px 28px;
+		}
+	}
+</style>
