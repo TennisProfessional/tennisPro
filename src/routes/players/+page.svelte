@@ -1,17 +1,15 @@
 <script>
 	import { resolve } from '$app/paths';
 	import { session } from '$lib/auth.svelte.js';
-	import { createCoachCode, watchMyPlayers } from '$lib/coach.js';
+	import { ensureCoachCode, initials, watchMyPlayers } from '$lib/coach.js';
 
 	const isCoach = $derived(session.profile?.role === 'coach');
 	const code = $derived(session.profile?.coachCode ?? 'Creating…');
 	let players = $state([]);
-	let askedForCode = false;
 
 	$effect(() => {
-		if (isCoach && session.profile && !session.profile.coachCode && !askedForCode) {
-			askedForCode = true;
-			createCoachCode();
+		if (isCoach) {
+			ensureCoachCode();
 		}
 	});
 
@@ -24,15 +22,11 @@
 		});
 	});
 
-	function initials(name) {
-		return name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();
-	}
-
 </script>
 
 <svelte:head><title>Players · TennisPro</title></svelte:head>
 
-<main class="px-(--page) py-8">
+<div>
 	{#if !isCoach}
 		<h1 class="page-title">Players</h1>
 		<p class="lede">This page is for coaches.</p>
@@ -80,7 +74,7 @@
 			</div>
 		{/if}
 	{/if}
-</main>
+</div>
 
 <style>
 	.code-pill {

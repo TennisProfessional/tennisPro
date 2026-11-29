@@ -5,7 +5,11 @@
 	import { resolve } from '$app/paths';
 	import { session } from '$lib/auth.svelte.js';
 	import UploadDialog from '$lib/UploadDialog.svelte';
-	import { matches, whatsNew, needsAttention, gettingStarted, gettingStartedUploaded, coachGettingStarted, homeStats } from '$lib/mock/matches.js';
+	import { getMatches, getWhatsNew, needsAttention, gettingStarted, gettingStartedUploaded, coachGettingStarted, getHomeStats } from '$lib/mock/matches.js';
+
+	const matches = $derived(getMatches());
+	const whatsNew = $derived(getWhatsNew());
+	const homeStats = $derived(getHomeStats());
 
 	const isCoach = $derived(session.profile?.role === 'coach');
 	const firstVisit = $derived(matches.length === 0);

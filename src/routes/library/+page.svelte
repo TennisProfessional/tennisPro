@@ -4,13 +4,14 @@
     import { resolve } from '$app/paths';
     import { session } from '$lib/auth.svelte.js';
     import { videoLibrary } from '$lib/stores/videos.svelte.js';
-    import { analysisFor, clock, matches } from '$lib/mock/matches.js';
+    import { clock, getAnalysis, getMatches } from '$lib/mock/matches.js';
     import Frame from '$lib/analysis/Frame.svelte';
     import Icon from '$lib/ui/Icon.svelte';
     import PlayerPicker from '$lib/PlayerPicker.svelte';
     import UploadDialog from '$lib/UploadDialog.svelte';
     import { fly } from 'svelte/transition';
 
+    const matches = $derived(getMatches());
     const isCoach = $derived(session.profile?.role === 'coach');
     const filters = ['All', 'Ready', 'Processing'];
 
@@ -39,8 +40,10 @@
         shown.find((m) => m.id === selectedMatchId && m.status === 'failed')
     );
     const readyCount = $derived(matches.filter((m) => m.status === 'ready').length);
-    const stats = Object.fromEntries(
-        matches.filter((m) => m.status === 'ready').map((m) => [m.id, analysisFor(m.id).summary])
+    const stats = $derived(
+        Object.fromEntries(
+            matches.filter((m) => m.status === 'ready').map((m) => [m.id, getAnalysis(m.id).summary])
+        )
     );
     const lede = $derived.by(() => {
         if (isCoach && !playerId) {
@@ -182,7 +185,7 @@
                     </div>
                     <div class="body">
                         <h3>{m.title}</h3>
-                        <p class="meta">{fmtDate(m.date)} · {m.surface}</p>
+                        <p class="meta">{fmtDate(m.date)}</p>
                         {#if ready}
                             <dl>
                                 <div><dt>Rallies</dt><dd class="num">{stats[m.id].rallies}</dd></div>

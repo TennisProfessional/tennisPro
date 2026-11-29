@@ -1,26 +1,47 @@
 <script>
 	import { session } from '$lib/auth.svelte.js';
-	import { getPlayer } from '$lib/mock/matches.js';
+	import { demo } from '$lib/analysis/demo.svelte.js';
+	import { getDemoPlayers, getPlayerStats } from '$lib/mock/matches.js';
 	import PlayerPicker from '$lib/PlayerPicker.svelte';
 
-	const stats = {
-		maya: [54, 63, 10, 23, 3.7],
-		jordan: [61, 58, 14, 17, 4.2],
-		sam: [47, 66, 7, 26, 3.1],
-		ava: [58, 61, 12, 20, 3.9]
-	};
+	const COLORS = ['var(--sage)', 'var(--court)', '#b8952a', '#c2571f'];
 	const metrics = [
-		{ label: 'Rallies won', unit: '%', max: 100 },
-		{ label: '1st serve in', unit: '%', max: 100 },
-		{ label: 'Winners per match', unit: '', max: 16 },
-		{ label: 'Unforced errors per match', unit: '', max: 30 },
-		{ label: 'Avg rally length', unit: ' shots', max: 5 }
+		{ key: 'won', label: 'Rallies won', unit: '%', max: 100 },
+		{ key: 'firstServe', label: '1st serve in', unit: '%', max: 100 },
+		{ key: 'winners', label: 'Winners per match', unit: '', max: 16 },
+		{ key: 'unforced', label: 'Unforced errors per match', unit: '', max: 30 },
+		{ key: 'avgRally', label: 'Avg rally length', unit: ' shots', max: 5 }
 	];
 
 	const isCoach = $derived(session.profile?.role === 'coach');
-	let selected = $state(['maya', 'jordan', 'sam']);
-	const picked = $derived(selected.map((id) => getPlayer(id)).filter(Boolean));
-	const span = $derived(Math.max(...picked.map((player) => player.trend.length), 2) - 1);
+	const demoPlayers = $derived(getDemoPlayers());
+	let selected = $state([]);
+	let names = $state({});
+
+	$effect(() => {
+		selected = demo.on ? demoPlayers.map((p) => p.id) : [];
+	});
+
+	const picked = $derived(
+		selected.map((id, i) => ({
+			id,
+			name: names[id] ?? demoPlayers.find((p) => p.id === id)?.name ?? 'Player',
+			color: COLORS[i % COLORS.length],
+			stats: getPlayerStats(id)
+		}))
+	);
+	const shared = $derived(metrics.filter((m) => picked.every((p) => p.stats && p.stats[m.key] !== null)));
+	const showTrend = $derived(picked.every((p) => p.stats && p.stats.trend && p.stats.trend.length >= 2));
+	const span = $derived(Math.max(2, ...picked.map((p) => (p.stats?.trend ?? []).length)) - 1);
+	const lede = $derived.by(() => {
+		if (picked.length < 2) {
+			return 'Pick two or more players to compare.';
+		}
+		if (shared.length === 0) {
+			return 'Comparisons appear once your players have analyzed matches.';
+		}
+		return 'Stats every picked player has, side by side';
+	});
 
 	// y position of a trend value in the chart
 	function y(value) {
@@ -32,15 +53,23 @@
 		return 20 + (i / span) * 340;
 	}
 
-	// update the chosen players
-	function change(ids) {
+	// the widest bar for a stat is the bigger of its usual maximum and the best player
+	function barMax(metric) {
+		return Math.max(metric.max, ...picked.map((p) => p.stats[metric.key]));
+	}
+
+	// keep the names of real players so the bars can be labelled
+	function change(ids, players = []) {
 		selected = ids;
+		for (const player of players) {
+			names[player.id] = player.name;
+		}
 	}
 </script>
 
 <svelte:head><title>Compare players · TennisPro</title></svelte:head>
 
-<main class="px-(--page) py-8">
+<div>
 	{#if !isCoach}
 		<h1 class="page-title">Compare players</h1>
 		<p class="lede">This page is for coaches.</p>
@@ -48,9 +77,9 @@
 		<div class="flex flex-wrap items-end justify-between gap-4">
 			<div>
 				<h1 class="page-title">Compare players</h1>
-				<p class="lede">{picked.length < 2 ? 'You need at least two players to compare.' : 'Pick two or more players to see them side by side'}</p>
+				<p class="lede">{lede}</p>
 			</div>
-			{#if picked.length >= 2}
+			{#if demo.on && shared.length > 0}
 				<div class="flex items-center gap-2.5">
 					<button type="button" class="btn btn-outline">By player ▾</button>
 					<button type="button" class="btn btn-primary">Export report</button>
@@ -59,36 +88,37 @@
 		</div>
 
 		<div class="mt-4">
-			<PlayerPicker multiple {selected} onchange={change} />
+			<PlayerPicker multiple {selected} list={demo.on ? demoPlayers : null} onchange={change} />
 		</div>
 
-		{#if picked.length >= 2}
+		{#if picked.length >= 2 && shared.length > 0}
 			<div class="grid gap-5 mt-5 lg:grid-cols-2">
 				<section class="card">
 					<h2>Season stats</h2>
 					<p class="sub">Average across each player's analyzed matches</p>
-					{#each metrics as metric, m (metric.label)}
+					{#each shared as metric (metric.key)}
 						<div class="cmp-row">
 							<span>{metric.label}</span>
 							<div class="cmp-bars">
 								{#each picked as player (player.id)}
 									<div class="cmp-bar">
-										<i style="width: {(stats[player.id][m] / metric.max) * 100}%; background: {player.color}"></i>
-										<b>{stats[player.id][m]}{metric.unit}</b>
+										<i style="width: {(player.stats[metric.key] / barMax(metric)) * 100}%; background: {player.color}"></i>
+										<b>{player.stats[metric.key]}{metric.unit}</b>
 									</div>
 								{/each}
 							</div>
 						</div>
 					{/each}
 				</section>
+				{#if showTrend}
 				<section class="card">
 					<h2>Rallies won over time</h2>
 					<p class="sub">Each dot is one match; dashed line is 50%</p>
 					<svg viewBox="0 0 380 200" class="chart" role="img" aria-label="Rallies won per match for each selected player">
 						<line x1="0" y1={y(50)} x2="380" y2={y(50)} stroke="var(--line)" stroke-dasharray="4 4" />
 						{#each picked as player (player.id)}
-							<polyline points={player.trend.map((v, i) => `${x(i)},${y(v)}`).join(' ')} fill="none" stroke={player.color} stroke-width="2.5" stroke-linejoin="round" />
-							{#each player.trend as v, i (i)}
+							<polyline points={player.stats.trend.map((v, i) => `${x(i)},${y(v)}`).join(' ')} fill="none" stroke={player.color} stroke-width="2.5" stroke-linejoin="round" />
+							{#each player.stats.trend as v, i (i)}
 								<circle cx={x(i)} cy={y(v)} r="3.5" fill={player.color} />
 							{/each}
 						{/each}
@@ -99,10 +129,11 @@
 						{/each}
 					</div>
 				</section>
+				{/if}
 			</div>
 		{/if}
 	{/if}
-</main>
+</div>
 
 <style>
 	h2 {

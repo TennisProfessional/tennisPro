@@ -1,6 +1,6 @@
 <script>
 	import { session } from '$lib/auth.svelte.js';
-	import { createCoachCode, linkCoach } from '$lib/coach.js';
+	import { ensureCoachCode, linkCoach } from '$lib/coach.js';
 
 	const isCoach = $derived(session.profile?.role === 'coach');
 	const name = $derived(session.user?.displayName ?? '');
@@ -11,12 +11,10 @@
 	let code = $state('');
 	let pending = $state(false);
 	let error = $state('');
-	let askedForCode = false;
 
 	$effect(() => {
-		if (isCoach && session.profile && !session.profile.coachCode && !askedForCode) {
-			askedForCode = true;
-			createCoachCode();
+		if (isCoach) {
+			ensureCoachCode();
 		}
 	});
 
@@ -44,7 +42,7 @@
 	<title>Account settings</title>
 </svelte:head>
 
-<main class="py-4">
+<div>
 	<h1 class="page-title">Account settings</h1>
 	<p class="lede">Manage your profile and coach</p>
 
@@ -123,7 +121,7 @@
 			{/if}
 		</section>
 	</div>
-</main>
+</div>
 
 <style>
 	.settings {

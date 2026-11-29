@@ -1,7 +1,14 @@
+import ball from '$lib/analysis/test-clip-1.json';
+import { fillFromVideo } from '$lib/analysis/videoRecords.js';
+import demoClip from '$lib/analysis/demo/demo-clip.json';
+import demoTwo from '$lib/analysis/demo/demo-2.json';
+import { buildCharts } from '$lib/analysis/charts.js';
+import { demo } from '$lib/analysis/demo.svelte.js';
+
 export const SHOT_TYPES = ['forehand', 'backhand', 'serve', 'volley'];
 export const COURT = { w: 10.97, l: 23.77 };
 
-function rng(seed) {
+export function rng(seed) {
 	let s = seed >>> 0;
 	return () => {
 		s = (s * 1664525 + 1013904223) >>> 0;
@@ -155,3 +162,103 @@ export const homeStats = {
 	player: [['Matches analyzed', '0'], ['Court time', '0m'], ['Rallies tracked', '0'], ['Shots tracked', '0'], ['Longest rally', '—']],
 	coach: [['Players', '0'], ['Matches analyzed', '0'], ['Avg rallies won', '—'], ['Notes sent', '0'], ['New this week', '0']]
 };
+
+const duration = ball.total_frames / ball.fps;
+const testClip1 = { id: 'test-clip-1', title: 'Test clip 1', date: '2026-11-27', duration, surface: 'Hard', status: 'ready' };
+const demoCharts = {};
+
+export function getMatches() {
+	return demo.on ? [testClip1, demoClip.match, demoTwo.match] : [];
+}
+
+// test clip 1 is the video data only, the demo clip is video data plus sample data, demo 2 is all made up
+export function getAnalysis(id) {
+	if (!demo.on) {
+		return null;
+	}
+	if (!demoCharts[id]) {
+		if (id === testClip1.id) {
+			demoCharts[id] = buildCharts(fillFromVideo({ match: testClip1 }, ball));
+		}
+		if (id === demoClip.match.id) {
+			demoCharts[id] = buildCharts(demoClip);
+		}
+		if (id === demoTwo.match.id) {
+			demoCharts[id] = buildCharts(demoTwo);
+		}
+	}
+	return demoCharts[id] ?? null;
+}
+
+const demoPlayers = [
+	{ id: 'demo-player-1', name: 'Alex Rivera', matches: [demoClip.match.id] },
+	{ id: 'demo-player-2', name: 'Sam Lee', matches: [demoTwo.match.id] }
+];
+
+export function getDemoPlayers() {
+	return demo.on ? demoPlayers : [];
+}
+
+// a player's averages across their matches; a stat is null unless every match has it
+export function getPlayerStats(playerId) {
+	const player = getDemoPlayers().find((p) => p.id === playerId);
+	if (!player) {
+		return null;
+	}
+	const charts = player.matches.map((id) => getAnalysis(id));
+	const won = charts.map((c) => (c.players.near.won === null ? null : (c.players.near.won / c.summary.rallies) * 100));
+	return {
+		won: average(won, 0),
+		firstServe: average(charts.map((c) => c.h2h.near.firstServe), 0),
+		winners: average(charts.map((c) => c.h2h.near.winners), 0),
+		unforced: average(charts.map((c) => c.h2h.near.unforced), 0),
+		avgRally: average(charts.map((c) => c.summary.avgRally), 1),
+		trend: won.includes(null) ? null : won.map((v) => Math.round(v))
+	};
+}
+
+function average(values, places) {
+	if (values.length === 0 || values.includes(null)) {
+		return null;
+	}
+	const mean = values.reduce((a, b) => a + b, 0) / values.length;
+	return +mean.toFixed(places);
+}
+
+export function getWhatsNew() {
+	const ready = getMatches()
+		.filter((m) => m.status === 'ready')
+		.sort((a, b) => b.date.localeCompare(a.date));
+	return ready.map((m) => {
+		const { summary, players } = getAnalysis(m.id);
+		const won = players.near.won;
+		const text = won === null || summary.rallies === 0 ? `${summary.rallies} rallies tracked` : `You won ${Math.round(won / summary.rallies * 100)}% of rallies`;
+		return { kind: 'ready', tag: 'Analysis ready', title: m.title, text, action: 'Open analysis' };
+	});
+}
+
+// hours and minutes label
+function hours(s) {
+	const minutes = Math.round(s / 60);
+	const h = Math.floor(minutes / 60);
+	const m = minutes % 60;
+	return h ? `${h}h ${m}m` : `${m}m`;
+}
+
+export function getHomeStats() {
+	const ready = getMatches().filter((m) => m.status === 'ready');
+	const summaries = ready.map((m) => getAnalysis(m.id).summary);
+	const rallies = summaries.reduce((sum, s) => sum + s.rallies, 0);
+	const shots = summaries.reduce((sum, s) => sum + s.shots, 0);
+	const longest = summaries.length ? String(Math.max(...summaries.map((s) => s.longestRally))) : '—';
+	return {
+		player: [
+			['Matches analyzed', String(ready.length)],
+			['Court time', hours(ready.reduce((sum, m) => sum + m.duration, 0))],
+			['Rallies tracked', String(rallies)],
+			['Shots tracked', String(shots)],
+			['Longest rally', longest]
+		],
+		coach: homeStats.coach
+	};
+}

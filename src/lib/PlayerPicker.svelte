@@ -1,18 +1,18 @@
 <script>
-	import { watchMyPlayers } from '$lib/coach.js';
+	import { initials, watchMyPlayers } from '$lib/coach.js';
 
-	let { selected = [], all = false, multiple = false, onchange } = $props();
-	let players = $state([]);
+	let { selected = [], all = false, multiple = false, list = null, onchange } = $props();
+	let linked = $state([]);
+	const players = $derived(list ?? linked);
 
 	$effect(() => {
-		return watchMyPlayers((list) => {
-			players = list;
+		if (list) {
+			return;
+		}
+		return watchMyPlayers((found) => {
+			linked = found;
 		});
 	});
-
-	function initials(name) {
-		return name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();
-	}
 
 	// pick or toggle a chip
 	function pick(id) {
@@ -20,7 +20,7 @@
 			return onchange?.([id]);
 		}
 		const next = selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id];
-		onchange?.(next);
+		onchange?.(next, players);
 	}
 </script>
 
