@@ -83,7 +83,7 @@
 		display: flex;
 		flex-direction: column;
 		padding: 32px 40px;
-		border-radius: 20px;
+		border-radius: 10px;
 		background: var(--color-canvas);
 	}
 	.brand {
@@ -118,7 +118,7 @@
 		width: 100%;
 		min-height: 46px;
 		margin-top: 28px;
-		border-radius: 10px;
+		border-radius: 6px;
 		background: var(--color-ink);
 		color: #fff;
 		font-size: 15px;
@@ -147,13 +147,13 @@
 		display: grid;
 		place-items: center;
 		padding: 40px;
-		border-radius: 20px;
+		border-radius: 10px;
 		background: var(--color-green-700);
 	}
 	.preview {
 		width: min(100%, 520px);
 		overflow: hidden;
-		border-radius: 16px;
+		border-radius: 8px;
 		background: var(--color-canvas);
 		box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.35);
 	}

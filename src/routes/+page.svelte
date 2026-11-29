@@ -282,7 +282,7 @@
 	}
 	.bar {
 		width: min(100%, 64px);
-		border-radius: 8px 8px 0 0;
+		border-radius: 5px 5px 0 0;
 		background: var(--color-green-300);
 		transition: background-color 0.15s;
 	}
@@ -348,7 +348,7 @@
 
 	.add {
 		padding: 22px;
-		border-radius: 16px;
+		border-radius: 8px;
 		background: var(--color-green-700);
 		color: #fff;
 	}

@@ -45,7 +45,7 @@
 		min-height: calc(100vh - 24px);
 		margin: 12px;
 		padding: 32px 40px;
-		border-radius: 20px;
+		border-radius: 10px;
 		background: var(--color-canvas);
 	}
 	.brand {
@@ -82,7 +82,7 @@
 		flex-direction: column;
 		gap: 6px;
 		padding: 20px;
-		border-radius: 16px;
+		border-radius: 8px;
 		background: var(--color-surface);
 		text-align: left;
 		cursor: pointer;

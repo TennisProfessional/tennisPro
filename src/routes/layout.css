@@ -64,7 +64,7 @@ p {
 }
 
 .card {
-	border-radius: 16px;
+	border-radius: 8px;
 	background: var(--color-surface);
 }
 
@@ -79,7 +79,7 @@ p {
 	gap: 8px;
 	min-height: 40px;
 	padding: 0 16px;
-	border-radius: 10px;
+	border-radius: 6px;
 	font-size: 14px;
 	font-weight: 500;
 	white-space: nowrap;
@@ -133,7 +133,7 @@ p {
 .seg {
 	display: inline-flex;
 	padding: 3px;
-	border-radius: 10px;
+	border-radius: 6px;
 	background: var(--color-surface-2);
 }
 
@@ -141,7 +141,7 @@ p {
 .seg a {
 	min-height: 30px;
 	padding: 0 12px;
-	border-radius: 8px;
+	border-radius: 5px;
 	color: var(--color-ink-2);
 	font-size: 13px;
 	line-height: 30px;

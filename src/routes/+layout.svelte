@@ -85,7 +85,7 @@
 		grid-template-rows: auto 1fr;
 		min-height: calc(100vh - 24px);
 		margin: 12px;
-		border-radius: 20px;
+		border-radius: 10px;
 		background: var(--color-canvas);
 	}
 	.top {
@@ -127,7 +127,7 @@
 		place-items: center;
 		width: 36px;
 		height: 36px;
-		border-radius: 10px;
+		border-radius: 6px;
 		color: var(--color-ink-3);
 		cursor: pointer;
 	}
@@ -160,7 +160,7 @@
 		place-items: center;
 		width: 44px;
 		height: 36px;
-		border-radius: 10px;
+		border-radius: 6px;
 		transition: background-color 0.15s;
 	}
 	.rail a:hover .ico {

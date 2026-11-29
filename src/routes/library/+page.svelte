@@ -166,7 +166,7 @@
 		width: 100%;
 		aspect-ratio: 16 / 9;
 		object-fit: cover;
-		border-radius: 10px;
+		border-radius: 6px;
 		background: var(--color-ink);
 	}
 	h3 {
@@ -186,7 +186,7 @@
 	}
 	.detail video {
 		width: 100%;
-		border-radius: 10px;
+		border-radius: 6px;
 		background: var(--color-ink);
 	}
 	.close {
@@ -195,7 +195,7 @@
 		flex: none;
 		width: 32px;
 		height: 32px;
-		border-radius: 8px;
+		border-radius: 5px;
 		color: var(--color-ink-3);
 		cursor: pointer;
 	}
@@ -223,7 +223,7 @@
 		max-width: 320px;
 		min-height: 40px;
 		padding: 0 12px;
-		border-radius: 10px;
+		border-radius: 6px;
 		background: var(--color-surface);
 		color: var(--color-ink-3);
 	}
@@ -267,7 +267,7 @@
 		padding: 8px 8px 0;
 	}
 	.thumb :global(.frame) {
-		border-radius: 10px;
+		border-radius: 6px;
 	}
 	.dur {
 		position: absolute;

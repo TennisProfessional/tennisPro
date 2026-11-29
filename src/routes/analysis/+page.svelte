@@ -452,7 +452,7 @@
 		min-height: 40px;
 		padding: 0 36px 0 12px;
 		border: 0;
-		border-radius: 10px;
+		border-radius: 6px;
 		background-color: var(--color-surface);
 		color: var(--color-ink);
 		font-size: 14px;
@@ -859,7 +859,7 @@
 		overflow: hidden;
 	}
 	.video :global(.frame) {
-		border-radius: 16px 16px 0 0;
+		border-radius: 8px 8px 0 0;
 	}
 	.now {
 		position: absolute;
