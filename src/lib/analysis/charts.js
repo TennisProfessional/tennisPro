@@ -12,11 +12,8 @@ const MID_ZONE = 8.89;
 const MAX_BREAK = 90;
 const BREAK_RULE = 25;
 const SHORT_SHOTS = 3;
-const PRO_BAND = [1.2, 1.35];
 const PRO_TEMPO = 1.3;
-const TEMPO_BINS = [0.5, 1, 1.5, 2, 2.5, 3];
 const MAX_LINES = 3;
-const TOP_COUNT = 3;
 
 // names of ready-made numbers the pipeline can send in records.stats
 const PIPELINE = { distance: 'distance', depth: 'depth', heat: 'heat', netPoints: 'netPoints' };
@@ -52,11 +49,6 @@ export function buildCharts(records) {
 		h2h: { near: h2hFor('you', records), far: h2hFor('opp', records) },
 		rallies: rallyList(rallies, results),
 		bounces: bounceList(shots, bounces),
-		ballInPlay,
-		betweenPoints,
-		tempo,
-		lengthVsTime: rallies.map((r) => ({ n: r.n, shots: r.shots, duration: r.duration })),
-		topRallies: topRallies(rallies),
 		standOut: {
 			lines: standOut(facts),
 			note: quality.ball === null ? 'These numbers are estimates.' : `Ball tracked ${pct(quality.ball)} of the clip, so these numbers are estimates.`
@@ -94,8 +86,7 @@ function summary(records) {
 		avgRally: rallies.length > 0 ? total / rallies.length : 0,
 		longestRally: Math.max(0, ...rallies.map((r) => r.shots)),
 		serveSpeed: serveSpeeds.length > 0 ? Math.max(...serveSpeeds) : null,
-		distance: distanceFor(positions, stats),
-		estimated: true
+		distance: distanceFor(positions, stats)
 	};
 }
 
@@ -347,10 +338,7 @@ function rallyList(rallies, results) {
 			start: rally.start,
 			duration: rally.duration,
 			shots: rally.shots,
-			tracked: rally.tracked ?? null,
-			hitTimes: rally.hitTimes ?? [],
-			path: rally.path ?? [],
-			pathTimes: rally.pathTimes ?? []
+			tracked: rally.tracked ?? null
 		};
 		const result = results ? results.find((r) => r.rally === rally.n) : null;
 		if (result) {
@@ -381,7 +369,7 @@ function betweenPointsFor(rallies) {
 	};
 }
 
-// seconds from one hit to the next, grouped into half-second bins
+// seconds from one hit to the next
 function tempoFor(rallies) {
 	const gaps = [];
 	for (const rally of rallies) {
@@ -393,23 +381,7 @@ function tempoFor(rallies) {
 	if (gaps.length === 0) {
 		return null;
 	}
-	const bins = TEMPO_BINS.map((from, i) => {
-		const to = TEMPO_BINS[i + 1];
-		const label = to ? `${from}–${to}` : `${from}+`;
-		const count = gaps.filter((gap) => gap >= from && (!to || gap < to)).length;
-		return { label, from, to: to ?? null, count };
-	});
-	return {
-		avg: round(gaps.reduce((a, b) => a + b, 0) / gaps.length, 2),
-		count: gaps.length,
-		bins,
-		proBand: PRO_BAND
-	};
-}
-
-function topRallies(rallies) {
-	const sorted = [...rallies].sort((a, b) => b.shots - a.shots || a.n - b.n);
-	return sorted.slice(0, TOP_COUNT).map((r) => ({ n: r.n, start: r.start, shots: r.shots }));
+	return { avg: round(gaps.reduce((a, b) => a + b, 0) / gaps.length, 2) };
 }
 
 // the first three sentences that can be written from the data we have

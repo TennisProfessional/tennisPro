@@ -14,7 +14,6 @@
 		});
 	});
 
-	// pick or toggle a chip
 	function pick(id) {
 		if (!multiple) {
 			return onchange?.([id]);
@@ -54,7 +53,7 @@
 		gap: 8px;
 		height: 36px;
 		padding: 0 14px 0 5px;
-		border-radius: 12px;
+		border-radius: 8px;
 		background: var(--surface);
 		color: var(--ink);
 		font-size: 13.5px;

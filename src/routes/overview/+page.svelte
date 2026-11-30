@@ -1,10 +1,9 @@
 <script>
 	import { resolve } from '$app/paths';
 	import Frame from '$lib/analysis/Frame.svelte';
-	import Tooltip from '$lib/analysis/Tooltip.svelte';
-	import { hideTip, showTip } from '$lib/analysis/tip.svelte.js';
+	import Chart from '$lib/analysis/Chart.svelte';
+	import { token } from '$lib/analysis/highcharts.js';
 	import Icon from '$lib/ui/Icon.svelte';
-	import UploadDialog from '$lib/UploadDialog.svelte';
 	import { clock, getAnalysis, getMatches } from '$lib/mock/matches.js';
 
 	const matches = $derived(getMatches());
@@ -30,38 +29,57 @@
 		['Longest rally', `${Math.max(...done.map((m) => m.a.summary.longestRally))} shots`]
 	]);
 
-	// hours and minutes label
 	function hours(s) {
 		const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
 		return h ? `${h}h ${m}m` : `${m}m`;
 	}
 
-	let uploading = $state(false);
-
-	// short date label
 	function day(d, opts = { month: 'short', day: 'numeric' }) {
 		return new Date(d + 'T12:00').toLocaleDateString(undefined, opts);
 	}
 
-	// percent label
 	function pct(v) {
 		return `${Math.round(v * 100)}%`;
 	}
 
-	function openUpload() {
-		uploading = true;
-	}
-
-	function closeUpload() {
-		uploading = false;
-	}
+	const trendChart = $derived({
+		chart: { type: 'column' },
+		xAxis: { categories: scored.map((m) => day(m.date)) },
+		yAxis: {
+			min: 0,
+			max: 100,
+			tickInterval: 50,
+			labels: { format: '{value}%' },
+			plotLines: [{ value: 50, color: '#b3a88f', width: 1, dashStyle: 'Dash', zIndex: 3 }]
+		},
+		plotOptions: {
+			column: {
+				maxPointWidth: 64,
+				dataLabels: {
+					enabled: true,
+					format: '{y}%',
+					style: { fontSize: '12px', fontWeight: '400', textOutline: 'none' }
+				}
+			}
+		},
+		tooltip: {
+			headerFormat: '<b style="color:#fff">{point.title}</b><br/>',
+			pointFormat: '{point.y}% of rallies · {point.category}'
+		},
+		series: [{
+			name: 'Rallies won',
+			data: scored.map((m) => ({
+				y: Math.round(m.winPct * 100),
+				title: m.title,
+				color: token(m === latest ? '--color-green-800' : '--color-green-300')
+			}))
+		}]
+	});
 </script>
 
 <svelte:head>
 	<title>Overview · TennisPro</title>
 </svelte:head>
-
-<Tooltip />
 
 {#if !done.length}
 	<h1 class="page-title">Overview</h1>
@@ -103,20 +121,7 @@
 				<h2 id="trend-h">Rallies won by match</h2>
 				<p class="meta">Share of rallies you won</p>
 			</div>
-			<div class="chart">
-				<div class="ref" style="bottom: 50%"><span>50%</span></div>
-				{#each scored as m}
-					<div class="bcol" role="img" aria-label="{m.title}: {pct(m.winPct)} of rallies won"
-						onpointermove={(e) => showTip(e, m.title, [`${pct(m.winPct)} of rallies`, day(m.date)])}
-						onpointerleave={hideTip}>
-						<span class="val num">{pct(m.winPct)}</span>
-						<span class="bar" class:hi={m === latest} style="height: {m.winPct * 100}%"></span>
-					</div>
-				{/each}
-			</div>
-			<div class="xaxis">
-				{#each scored as m}<span>{day(m.date)}</span>{/each}
-			</div>
+			<Chart options={trendChart} height={230} label="Share of rallies you won in each match" />
 		</section>
 		{/if}
 
@@ -140,14 +145,6 @@
 	</div>
 
 	<div class="col">
-		<section class="add" aria-labelledby="add-h">
-			<h2 id="add-h">Add a match</h2>
-			<p>Upload an MP4 filmed from behind one baseline. An hour of video takes about ten minutes to analyze.</p>
-			<button class="btn pick" type="button" onclick={openUpload}>
-				<Icon name="upload" size={18} /> Choose video
-			</button>
-		</section>
-
 		<section class="card pad" aria-labelledby="queue-h">
 			<h2 id="queue-h">In progress</h2>
 			<ul class="queue">
@@ -174,8 +171,6 @@
 	</div>
 </div>
 {/if}
-
-<UploadDialog open={uploading} onclose={closeUpload} />
 
 <style>
 	.head {
@@ -273,67 +268,6 @@
 		margin-top: 20px;
 	}
 
-	.chart {
-		position: relative;
-		display: flex;
-		align-items: flex-end;
-		gap: 18px;
-		height: 200px;
-		margin-top: 28px;
-		padding-left: 40px;
-		border-bottom: 1px solid var(--color-line);
-	}
-	.ref {
-		position: absolute;
-		inset-inline: 40px 0;
-		border-top: 1px dashed color-mix(in srgb, var(--muted) 45%, transparent);
-	}
-	.ref span {
-		position: absolute;
-		right: calc(100% + 8px);
-		top: -9px;
-		color: var(--color-ink-3);
-		font-size: 12px;
-	}
-	.bcol {
-		position: relative;
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		justify-content: flex-end;
-		align-items: center;
-		height: 100%;
-	}
-	.bar {
-		width: min(100%, 64px);
-		border-radius: 8px 8px 0 0;
-		background: var(--color-green-300);
-		transition: background-color 0.15s;
-	}
-	.bar.hi {
-		background: var(--color-green-800);
-	}
-	.bcol:hover .bar {
-		background: var(--color-green-700);
-	}
-	.val {
-		margin-bottom: 6px;
-		color: var(--color-ink-2);
-		font-size: 13px;
-	}
-	.xaxis {
-		display: flex;
-		gap: 18px;
-		margin-top: 8px;
-		padding-left: 40px;
-		color: var(--color-ink-3);
-		font-size: 12px;
-		text-align: center;
-	}
-	.xaxis span {
-		flex: 1;
-	}
-
 	table {
 		width: 100%;
 		margin-bottom: 8px;
@@ -370,32 +304,6 @@
 		font-weight: 500;
 	}
 
-	.add {
-		padding: 22px;
-		border-radius: var(--radius);
-		background: var(--sage);
-		color: var(--white);
-	}
-	.add h2 {
-		font-size: 20px;
-	}
-	.add p {
-		margin-top: 8px;
-		font-size: 14px;
-		line-height: 1.5;
-	}
-	.pick {
-		margin-top: 18px;
-		background: var(--white);
-		color: var(--ink);
-	}
-	.pick:hover {
-		background: var(--color-green-100);
-	}
-	.pick:focus-visible {
-		outline: 2px solid var(--white);
-		outline-offset: 2px;
-	}
 	.queue {
 		display: flex;
 		flex-direction: column;
@@ -462,10 +370,6 @@
 		th,
 		td {
 			padding-inline: 14px;
-		}
-		.chart,
-		.xaxis {
-			gap: 10px;
 		}
 	}
 </style>

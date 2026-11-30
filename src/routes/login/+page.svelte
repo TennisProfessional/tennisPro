@@ -1,6 +1,6 @@
 <script>
 	import { signInWithGoogle } from '$lib/auth.svelte.js';
-	import Frame from '$lib/analysis/Frame.svelte';
+	import Logo from '$lib/Logo.svelte';
 
 	let pending = $state(false);
 	let error = $state('');
@@ -25,25 +25,10 @@
 </svelte:head>
 
 <section class="login">
-	<div class="art" aria-hidden="true">
-		<Frame overlay />
-		<div class="stat top-left">
-			<span class="stat-label">Top serve</span>
-			<span class="stat-value">175 km/h</span>
-		</div>
-		<div class="stat right">
-			<span class="stat-label">Rallies won</span>
-			<span class="stat-value">67 : 70</span>
-		</div>
-		<div class="stat bottom-left">
-			<span class="stat-label">Shot</span>
-			<span class="stat-value">Forehand · deep</span>
-		</div>
-	</div>
+	<div class="art" aria-hidden="true"></div>
 	<div class="panel">
 		<div class="brand">
-			<img src="/favicon.svg" alt="" width="28" height="28" />
-			<span class="brand-name">Tennis<i>Pro</i></span>
+			<Logo />
 		</div>
 		<div class="center">
 			<h1 class="title">Sign In</h1>
@@ -91,47 +76,7 @@
 		position: relative;
 		flex: 0 0 52%;
 		overflow: hidden;
-		background: var(--sage);
-	}
-	.art :global(.frame) {
-		position: absolute;
-		inset: 0;
-		aspect-ratio: auto;
-		border-radius: 0;
-	}
-	.stat {
-		position: absolute;
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		padding: 14px 18px;
-		border-radius: var(--radius);
-		background: var(--white);
-		color: var(--ink);
-		box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
-	}
-	.stat-label {
-		font-size: 10.5px;
-		font-weight: 600;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--muted);
-	}
-	.stat-value {
-		font-family: var(--font-display);
-		font-size: 22px;
-	}
-	.top-left {
-		top: 10%;
-		left: 8%;
-	}
-	.right {
-		top: 42%;
-		right: 8%;
-	}
-	.bottom-left {
-		bottom: 12%;
-		left: 8%;
+		background: var(--court);
 	}
 	.panel {
 		flex: 1;
@@ -144,11 +89,6 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-	}
-	.brand-name {
-		font-family: var(--font-display);
-		font-size: 24px;
-		color: var(--ink);
 	}
 	.center {
 		flex: 1;

@@ -3,7 +3,6 @@
 
 	let saving = $state('');
 
-	// save the chosen role
 	async function pick(role) {
 		saving = role;
 		try {

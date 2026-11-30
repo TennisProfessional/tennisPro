@@ -2,15 +2,15 @@
 @plugin '@tailwindcss/forms';
 
 :root {
-	--ink: #1e482f;
-	--sage: #86986a;
-	--court: #486b8a;
+	--ink: #f0ebdd;
+	--sage: #d2b89b;
+	--court: #a34f2a;
 	--cream: #f0ebdd;
-	--white: #ffffff;
-	--surface: #f3f4f1;
-	--line: #e1e4de;
-	--muted: #5f6b62;
-	--radius: 12px;
+	--white: #1e482f;
+	--surface: #285a3d;
+	--line: #3f6e52;
+	--muted: #cfc8b4;
+	--radius: 8px;
 	--page: clamp(24px, 2.6vw, 56px);
 	--font-display: 'Onest', sans-serif;
 	--font-ui: 'Onest', sans-serif;
@@ -105,29 +105,46 @@ body {
 	letter-spacing: inherit;
 }
 
-/* names used by the analysis files */
 :root {
-	--color-page: var(--white);
-	--color-canvas: var(--white);
-	--color-surface: var(--surface);
-	--color-surface-2: #e9ece6;
-	--color-line: var(--line);
-	--color-ink: var(--ink);
-	--color-ink-2: var(--muted);
-	--color-ink-3: var(--muted);
-	--color-green-800: #6f8256;
-	--color-green-700: var(--sage);
-	--color-green-500: var(--sage);
-	--color-green-300: #c9d1b8;
-	--color-green-100: #e6ecdc;
-	--color-you: var(--sage);
-	--color-opp: var(--court);
-	--color-forehand: #c2571f;
+	--color-page: #f6f1e5;
+	--color-canvas: #f6f1e5;
+	--color-surface: #ebe3d1;
+	--color-surface-2: #e0d5be;
+	--color-line: #d6c9ae;
+	--color-ink: #1e482f;
+	--color-ink-2: #46584a;
+	--color-ink-3: #69705f;
+	--color-green-800: #153522;
+	--color-green-700: #1e482f;
+	--color-green-500: #2f6a45;
+	--color-green-300: #d2b89b;
+	--color-green-100: #e9dcc7;
+	--color-clay: #a34f2a;
+	--color-you: #1e482f;
+	--color-opp: #a34f2a;
+	--color-forehand: #0f86a8;
 	--color-backhand: #7b52ab;
 	--color-serve: #9a7b16;
 	--color-volley: #c23f78;
-	--color-court: #dfe4d8;
+	--color-court: #e3d4b8;
 	--font-sans: var(--font-ui);
+}
+
+.card,
+.match-card,
+.video-card,
+.video-sidebar,
+.pcard,
+.dialog,
+.profile-menu {
+	--ink: var(--color-ink);
+	--sage: var(--color-green-500);
+	--court: var(--color-clay);
+	--white: var(--color-canvas);
+	--surface: var(--color-surface);
+	--line: var(--color-line);
+	--muted: var(--color-ink-2);
+	color: var(--ink);
 }
 
 .num {

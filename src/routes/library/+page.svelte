@@ -3,12 +3,11 @@
     import { page } from '$app/state';
     import { resolve } from '$app/paths';
     import { session } from '$lib/auth.svelte.js';
-    import { videoLibrary } from '$lib/stores/videos.svelte.js';
+    import { addVideo, videoLibrary } from '$lib/stores/videos.svelte.js';
     import { clock, getAnalysis, getMatches } from '$lib/mock/matches.js';
     import Frame from '$lib/analysis/Frame.svelte';
     import Icon from '$lib/ui/Icon.svelte';
     import PlayerPicker from '$lib/PlayerPicker.svelte';
-    import UploadDialog from '$lib/UploadDialog.svelte';
     import { fly } from 'svelte/transition';
 
     const matches = $derived(getMatches());
@@ -22,7 +21,6 @@
     let selectedMatchId = $state(null);
     let filter = $state('All');
     let query = $state('');
-    let uploading = $state(false);
     let confirmRemove = $state(false);
 
     const playerId = $derived(page.url.searchParams.get('player'));
@@ -58,12 +56,10 @@
         return 'No matches yet';
     });
 
-    // date label for a card
     function fmtDate(d) {
         return new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
     }
 
-    // switch the viewed player
     function pickPlayer(ids) {
         const url = new URL(page.url);
         url.searchParams.set('player', ids[0]);
@@ -76,11 +72,20 @@
         confirmRemove = false;
     }
 
-    // select a failed card
     function selectMatch(m) {
         if (m.status === 'failed') {
             selectedMatchId = m.id;
         }
+    }
+
+    function videoUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        addVideo(file);
+
+        console.log("Video added to library:", file.name);
+        event.target.value = "";
     }
 </script>
 
@@ -114,10 +119,11 @@
         </label>
     {/if}
     {#if !isCoach}
-        <button type="button" class="btn upload-btn" onclick={() => (uploading = true)}>
+        <label class="btn upload-btn">
+            <input class="sr-only" type="file" accept=".mp4,video/mp4" onchange={videoUpload}/>
             <Icon name="upload" size={18} />
             Upload match
-        </button>
+        </label>
     {/if}
 </div>
 
@@ -260,8 +266,6 @@
     </div>
 {/if}
 
-<UploadDialog open={uploading} onclose={() => (uploading = false)} />
-
 <style>
 .head {
     display: flex;
@@ -329,7 +333,7 @@
     font-weight: 700;
 }
 
-.upload-btn:focus-visible,
+.upload-btn:focus-within,
 .match-card:focus-visible,
 .video-card:focus-visible,
 .close-button:focus-visible {
@@ -371,7 +375,7 @@
     cursor: pointer;
     text-align: left;
     font: inherit;
-    color: inherit;
+    color: var(--ink);
     transition: border-color 0.2s ease;
 }
 
@@ -388,7 +392,7 @@
     width: 100%;
     aspect-ratio: 16 / 9;
     object-fit: cover;
-    border-radius: 8px;
+    border-radius: 5px;
     background: var(--ink);
 }
 
@@ -452,7 +456,7 @@
 
 .sidebar-video {
     width: 100%;
-    border-radius: 8px;
+    border-radius: 5px;
     background: var(--ink);
 }
 
@@ -462,7 +466,7 @@
     float: right;
     width: 32px;
     height: 32px;
-    border-radius: 8px;
+    border-radius: 5px;
     color: var(--muted);
     cursor: pointer;
 }
@@ -525,7 +529,7 @@ button.match-card:hover {
 }
 
 .thumb :global(.frame) {
-    border-radius: 10px;
+    border-radius: 6px;
 }
 
 .dur {

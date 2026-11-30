@@ -18,7 +18,6 @@
 		}
 	});
 
-	// keeps the coach code to uppercase letters only
 	function onCodeInput(e) {
 		code = e.currentTarget.value.toUpperCase().replace(/[^A-Z]/g, '');
 		e.currentTarget.value = code;

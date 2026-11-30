@@ -6,14 +6,16 @@
 	import './layout.css';
 	import { signOutUser } from '$lib/auth.svelte.js';
 	import { demo, toggleDemo } from '$lib/analysis/demo.svelte.js';
+	import Logo from '$lib/Logo.svelte';
 
 	let { children } = $props();
 
 	const isCoach = $derived(session.profile?.role === 'coach');
 	const links = $derived(isCoach
-		? [['/', 'Home'], ['/players', 'Players'], ['/library', 'Library'], ['/analysis', 'Analysis'], ['/compare', 'Compare']]
-		: [['/', 'Home'], ['/overview', 'Overview'], ['/library', 'Library'], ['/analysis', 'Analysis']]);
+		? [['/', 'Dashboard'], ['/players', 'Players'], ['/library', 'Library'], ['/analysis', 'Analysis'], ['/compare', 'Compare']]
+		: [['/', 'Dashboard'], ['/overview', 'Overview'], ['/library', 'Library'], ['/analysis', 'Analysis']]);
 	let menuOpen = $state(false);
+	const onHome = $derived(page.route.id === '/');
 
 	const gates = ['/login', '/newusercreation'];
 	const gate = $derived(!session.user ? '/login' : isNewUser() ? '/newusercreation' : null);
@@ -28,7 +30,6 @@
 		else if (!gate && gates.includes(page.route.id)) goto(resolve('/'));
 	});
 
-	// close the profile menu when clicking outside it
 	function closeMenu(e) {
 		if (!e.target.closest('.profile')) {
 			menuOpen = false;
@@ -40,19 +41,17 @@
 
 <svelte:head>
 	<link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet"/>
 </svelte:head>
 
-<div class="flex min-h-screen flex-col bg-white text-[var(--ink)]">
+<div class="flex min-h-screen flex-col {onHome ? 'text-zinc-900' : 'text-[var(--ink)]'}">
 	{#if page.route.id !== '/login'}
-	<nav class="navbar relative flex items-center justify-between bg-white" style="border-bottom: 1px solid var(--line); padding: 14px var(--page);">
-		<a href={resolve('/')} class="flex items-center">
-			<img src="/favicon.svg" class="me-2" style="height: 25px" alt="" />
-			<span class="wordmark">Tennis<i>Pro</i></span>
-		</a>
+	<nav class="navbar relative flex items-center justify-between px-6 py-3">
+		<a href={resolve('/')} aria-label="TennisPro home"><Logo /></a>
 
 		<ul class="app-header absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-8">
 			{#each links as [href, label] (href)}
-				<li><a href={resolve(href)} class={page.route.id === href ? 'nav-on' : 'nav-off'}>{label}</a></li>
+				<li><a href={resolve(href)} class:on={page.route.id === href}>{label}</a></li>
 			{/each}
 		</ul>
 
@@ -71,20 +70,15 @@
 				</button>
 				{#if menuOpen}
 					<div class="profile-menu">
-						<div class="menu-head">
-							<b>{session.user.displayName}</b>
-							<span>{isCoach ? 'Coach' : 'Player'}</span>
-						</div>
-						<button type="button" class="demo-row" role="switch" aria-checked={demo.on} onclick={toggleDemo}>Demo<span class="switch" class:on={demo.on}></span></button>
 						<a href={resolve('/settings')} onclick={() => (menuOpen = false)}>Account settings</a>
-						<button type="button" onclick={signOutUser}>Sign out</button>
+						<button type="button" class="demo-row" role="switch" aria-checked={demo.on} onclick={toggleDemo}>Demo<span class="switch" class:on={demo.on}></span></button>
 					</div>
 				{/if}
+				<button type="button" onclick={signOutUser} class="signout app-header cursor-pointer">Sign out</button>
 			</div>
 		{/if}
 	</nav>
 	{/if}
-
 
 	<main class="flex w-full flex-1 flex-col py-4" style="padding-inline: var(--page);">
 		{#if allowed}
@@ -94,24 +88,18 @@
 </div>
 
 <style>
-	.wordmark {
-		font-family: var(--font-display);
-		font-size: 22px;
-		color: var(--ink);
+	.navbar {
+		border-bottom: 1px solid rgb(255 255 255 / 0.2);
+		color: var(--cream);
 	}
-	.nav-on,
-	.nav-off {
-		display: block;
-		padding: 4px 0;
-		border-bottom: 2px solid transparent;
-		color: var(--ink);
+	.navbar .app-header {
+		font-family: 'Inter', sans-serif;
 	}
-	.nav-on {
-		font-weight: 600;
-		border-bottom-color: var(--sage);
+	.navbar a.on {
+		font-weight: 700;
 	}
-	.nav-off {
-		opacity: 0.7;
+	.signout:hover {
+		color: #fff;
 	}
 	.profile-menu {
 		position: absolute;
@@ -119,29 +107,18 @@
 		right: 0;
 		z-index: 20;
 		width: 250px;
-		padding: 0 6px 6px;
+		padding: 6px;
 		border: 1px solid var(--line);
-		border-radius: 12px;
+		border-radius: 8px;
 		background: var(--white);
 		box-shadow: 0 12px 32px rgb(30 72 47 / 0.14);
-	}
-	.menu-head {
-		display: flex;
-		flex-direction: column;
-		margin: 0 -6px 6px;
-		padding: 12px 16px;
-		border-bottom: 1px solid var(--line);
-	}
-	.menu-head span {
-		font-size: 12px;
-		color: var(--muted);
 	}
 	.profile-menu a,
 	.profile-menu button {
 		display: block;
 		width: 100%;
 		padding: 8px 10px;
-		border-radius: 8px;
+		border-radius: 5px;
 		font-size: 14px;
 		text-align: left;
 		color: var(--ink);

@@ -18,7 +18,7 @@
 		flex-direction: column;
 		gap: 2px;
 		padding: 7px 10px;
-				border-radius: 8px;
+				border-radius: 5px;
 		background: var(--color-ink);
 		color: #d5dad3;
 		font-size: 12px;
