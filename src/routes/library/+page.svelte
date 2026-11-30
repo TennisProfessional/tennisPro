@@ -4,14 +4,15 @@
     import { resolve } from '$app/paths';
     import { session } from '$lib/auth.svelte.js';
     import { addVideo, videoLibrary } from '$lib/stores/videos.svelte.js';
-    import { clock, getAnalysis, getMatches } from '$lib/mock/matches.js';
+    import { clock, getAnalysis, getDemoPlayers, getMatches, getMatchesFor } from '$lib/mock/matches.js';
     import Frame from '$lib/analysis/Frame.svelte';
     import Icon from '$lib/ui/Icon.svelte';
     import PlayerPicker from '$lib/PlayerPicker.svelte';
     import { fly } from 'svelte/transition';
 
-    const matches = $derived(getMatches());
     const isCoach = $derived(session.profile?.role === 'coach');
+    const playerId = $derived(page.url.searchParams.get('player') ?? getDemoPlayers()[0]?.id);
+    const matches = $derived(isCoach ? getMatchesFor(playerId) : getMatches());
     const filters = ['All', 'Ready', 'Processing'];
 
     let selectedVideoId = $state(null);
@@ -22,8 +23,6 @@
     let filter = $state('All');
     let query = $state('');
     let confirmRemove = $state(false);
-
-    const playerId = $derived(page.url.searchParams.get('player'));
 
     const shown = $derived(
         matches

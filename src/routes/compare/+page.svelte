@@ -137,7 +137,7 @@
 		</div>
 
 		<div class="mt-4">
-			<PlayerPicker multiple {selected} list={demo.on ? demoPlayers : null} onchange={change} />
+			<PlayerPicker multiple {selected} onchange={change} />
 		</div>
 
 		{#if picked.length >= 2 && shared.length > 0}

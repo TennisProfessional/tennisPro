@@ -2,10 +2,13 @@
 	import { resolve } from '$app/paths';
 	import { session } from '$lib/auth.svelte.js';
 	import { ensureCoachCode, initials, watchMyPlayers } from '$lib/coach.js';
+	import { demo } from '$lib/analysis/demo.svelte.js';
+	import { getDemoPlayers, getMatchesFor, getPlayerStats } from '$lib/mock/matches.js';
 
 	const isCoach = $derived(session.profile?.role === 'coach');
 	const code = $derived(session.profile?.coachCode ?? 'Creating…');
-	let players = $state([]);
+	let linked = $state([]);
+	const players = $derived(demo.on ? getDemoPlayers() : linked);
 
 	$effect(() => {
 		if (isCoach) {
@@ -18,9 +21,17 @@
 			return;
 		}
 		return watchMyPlayers((list) => {
-			players = list;
+			linked = list;
 		});
 	});
+
+	function lastMatch(playerId) {
+		const dates = getMatchesFor(playerId).map((m) => m.date).sort();
+		if (dates.length === 0) {
+			return '—';
+		}
+		return new Date(dates.at(-1) + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+	}
 
 </script>
 
@@ -44,6 +55,7 @@
 		{#if players.length}
 			<div class="roster mt-6">
 				{#each players as player (player.id)}
+					{@const won = getPlayerStats(player.id)?.won ?? null}
 					<div class="pcard">
 						<div class="flex items-center gap-3">
 							{#if player.photoURL}
@@ -53,13 +65,13 @@
 							{/if}
 							<div>
 								<h2>{player.name}</h2>
-								<p class="meta">{player.email}</p>
+								{#if player.email}<p class="meta">{player.email}</p>{/if}
 							</div>
 						</div>
 						<dl>
-							<div><dt>Matches</dt><dd>—</dd></div>
-							<div><dt>Rallies won</dt><dd>—</dd></div>
-							<div><dt>Last match</dt><dd>—</dd></div>
+							<div><dt>Matches</dt><dd>{getMatchesFor(player.id).length || '—'}</dd></div>
+							<div><dt>Rallies won</dt><dd>{won === null ? '—' : `${won}%`}</dd></div>
+							<div><dt>Last match</dt><dd>{lastMatch(player.id)}</dd></div>
 						</dl>
 						<div class="actions">
 							<a class="btn btn-outline" href="{resolve('/library')}?player={player.id}">Library</a>
@@ -67,10 +79,6 @@
 						</div>
 					</div>
 				{/each}
-				<div class="add-card">
-					<b>Add a player</b>
-					Players join by entering your coach code in their Account settings.
-				</div>
 			</div>
 		{/if}
 	{/if}
@@ -157,22 +165,5 @@
 	.btn:focus-visible {
 		outline: 2px solid var(--court);
 		outline-offset: 2px;
-	}
-	.add-card {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		padding: 20px;
-		border: 1.5px dashed var(--line);
-		border-radius: var(--radius);
-		text-align: center;
-		font-size: 13px;
-		color: var(--muted);
-	}
-	.add-card b {
-		font-size: 15px;
-		color: var(--ink);
 	}
 </style>

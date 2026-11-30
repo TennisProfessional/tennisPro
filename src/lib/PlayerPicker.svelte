@@ -1,14 +1,13 @@
 <script>
 	import { initials, watchMyPlayers } from '$lib/coach.js';
+	import { demo } from '$lib/analysis/demo.svelte.js';
+	import { getDemoPlayers } from '$lib/mock/matches.js';
 
-	let { selected = [], all = false, multiple = false, list = null, onchange } = $props();
+	let { selected = [], all = false, multiple = false, onchange } = $props();
 	let linked = $state([]);
-	const players = $derived(list ?? linked);
+	const players = $derived(demo.on ? getDemoPlayers() : linked);
 
 	$effect(() => {
-		if (list) {
-			return;
-		}
 		return watchMyPlayers((found) => {
 			linked = found;
 		});
