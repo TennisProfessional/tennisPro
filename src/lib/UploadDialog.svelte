@@ -6,7 +6,6 @@
 
 	let { open, onclose } = $props();
 
-	const steps = ['Choose video', 'Match details'];
 	const surfaces = ['Hard', 'Clay', 'Grass'];
 	const types = ['Singles', 'Doubles', 'Practice'];
 
@@ -85,15 +84,6 @@
 				<Icon name="close" size={18} />
 			</button>
 
-			<ol class="stepper flex items-center gap-4">
-				{#each steps as label, i}
-					<li class="flex items-center gap-2" aria-current={step === i + 1 ? 'step' : undefined}>
-						<span class="dot" class:on={step >= i + 1}>{i + 1}</span>
-						<span class="step-label" class:on={step === i + 1}>{label}</span>
-					</li>
-				{/each}
-			</ol>
-
 			{#if step === 1}
 				<h2 id="upload-title" class="title">Upload a match</h2>
 				<div class="drop flex flex-col items-center gap-2">
@@ -108,10 +98,6 @@
 				{#if error}
 					<p class="error" role="alert">{error}</p>
 				{/if}
-				<ul class="reqs">
-					<li>MP4 video</li>
-					<li>Filmed from behind one baseline, whole court in view</li>
-				</ul>
 			{:else}
 				<h2 id="upload-title" class="title">Match details</h2>
 				<div class="file-row flex items-center gap-3">
@@ -189,29 +175,6 @@
 		outline: 2px solid var(--court);
 		outline-offset: 2px;
 	}
-	.stepper {
-		font-size: 12px;
-		color: var(--muted);
-		margin-bottom: 20px;
-	}
-	.dot {
-		display: grid;
-		place-items: center;
-		width: 20px;
-		height: 20px;
-		border-radius: 50%;
-		background: var(--surface);
-		font-size: 11px;
-		font-weight: 600;
-	}
-	.dot.on {
-		background: var(--ink);
-		color: var(--white);
-	}
-	.step-label.on {
-		color: var(--ink);
-		font-weight: 600;
-	}
 	.title {
 		font-family: var(--font-display);
 		font-size: 30px;
@@ -243,14 +206,6 @@
 		height: 1px;
 		overflow: hidden;
 		opacity: 0;
-	}
-	.reqs {
-		margin-top: 18px;
-		padding-left: 18px;
-		list-style: disc;
-		font-size: 13px;
-		color: var(--muted);
-		line-height: 1.8;
 	}
 	.file-row {
 		padding: 10px 14px;

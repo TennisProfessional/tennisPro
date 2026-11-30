@@ -12,8 +12,8 @@
 	--muted: #5f6b62;
 	--radius: 12px;
 	--page: clamp(24px, 2.6vw, 56px);
-	--font-display: 'Playfair Display', serif;
-	--font-ui: 'Inter', sans-serif;
+	--font-display: 'Onest', sans-serif;
+	--font-ui: 'Onest', sans-serif;
 }
 
 html,
@@ -91,7 +91,7 @@ body {
 }
 
 .app-header {
-	font-family: 'Inter', sans-serif;
+	font-family: var(--font-ui);
 	font-size: 13px;
 	font-weight: 400;
 	letter-spacing: 2.6px;
