@@ -1121,6 +1121,9 @@
 		.split > * {
 			margin-bottom: 14px;
 		}
+		.group-title {
+			break-after: avoid;
+		}
 		.card {
 			break-inside: avoid;
 		}
@@ -1130,7 +1133,7 @@
 		}
 	}
 
-	@media (max-width: 1000px) {
+	@media screen and (max-width: 1000px) {
 		.proc-grid,
 		.split,
 		.split.wide-main {
@@ -1140,7 +1143,7 @@
 			max-height: 400px;
 		}
 	}
-	@media (max-width: 640px) {
+	@media screen and (max-width: 640px) {
 		.actions {
 			flex-wrap: wrap;
 		}

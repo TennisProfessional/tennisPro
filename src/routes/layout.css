@@ -187,3 +187,17 @@ body {
 	clip: rect(0 0 0 0);
 	white-space: nowrap;
 }
+
+@media print {
+	:root {
+		--ink: #1e482f;
+		--muted: #46584a;
+	}
+	html,
+	body {
+		background: #fff;
+	}
+	.navbar {
+		display: none;
+	}
+}
