@@ -741,9 +741,7 @@
 		scroll-margin-top: 16px;
 	}
 	.group + .group {
-		margin-top: 20px;
-		padding-top: 24px;
-		border-top: 1px solid var(--color-line);
+		margin-top: 28px;
 	}
 	.group-title {
 		font-size: 20px;
