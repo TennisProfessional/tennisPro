@@ -27,7 +27,7 @@
 <section class="flex flex-1 flex-col items-center justify-center bg-center bg-no-repeat bg-contain" style="background-image: url('/images/tenniscourt.png'); background-size: 67% auto;">
 	<div class="hero-copy">
 		<h1 class="home-title">Welcome, {isCoach ? 'coach' : 'player'}</h1>
-		<label class="upload-button">
+		<label class="upload-button" style:visibility={isCoach ? 'hidden' : null}>
 			<input class="upload-input" type="file" accept=".mp4,video/mp4" onchange={videoUpload}/>
 			<span>UPLOAD MATCH</span>
 			<svg

@@ -3,7 +3,7 @@
 </script>
 
 <div class="frame">
-	<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+	<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
 		<rect width="160" height="90" fill="var(--sage)" />
 		<polygon points="50,14 110,14 140,84 20,84" fill="var(--court)" />
 		<g fill="none" stroke="rgb(255 255 255 / 0.85)" stroke-width="0.6">

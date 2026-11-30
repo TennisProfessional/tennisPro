@@ -161,6 +161,14 @@ export function getDemoPlayers() {
 	return demo.on ? demoPlayers : [];
 }
 
+export function getMatchesFor(playerId) {
+	const player = getDemoPlayers().find((p) => p.id === playerId);
+	if (!player) {
+		return [];
+	}
+	return getMatches().filter((m) => player.matches.includes(m.id));
+}
+
 export function getPlayerStats(playerId) {
 	const player = getDemoPlayers().find((p) => p.id === playerId);
 	if (!player) {

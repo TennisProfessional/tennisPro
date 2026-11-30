@@ -1,6 +1,5 @@
 <script>
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Chart from '$lib/analysis/Chart.svelte';
 	import Frame from '$lib/analysis/Frame.svelte';
@@ -10,7 +9,7 @@
 	import PlayerPicker from '$lib/PlayerPicker.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 	import { session } from '$lib/auth.svelte.js';
-	import { COURT, SHOT_TYPES, clock, getAnalysis, getMatches } from '$lib/mock/matches.js';
+	import { COURT, SHOT_TYPES, clock, getAnalysis, getDemoPlayers, getMatches, getMatchesFor } from '$lib/mock/matches.js';
 
 	const W = COURT.w;
 	const L = COURT.l;
@@ -20,10 +19,12 @@
 	const EDGE = 1.5;
 
 	const isCoach = $derived(session.profile?.role === 'coach');
-	const playerId = $derived(page.url.searchParams.get('player') ?? 'maya');
+	const playerId = $derived(page.url.searchParams.get('player') ?? getDemoPlayers()[0]?.id);
 
-	const ready = $derived(getMatches().filter((m) => m.status === 'ready'));
-	const data = $derived(getAnalysis(page.url.searchParams.get('id') ?? ready[0]?.id));
+	const matches = $derived(isCoach ? getMatchesFor(playerId) : getMatches());
+	const ready = $derived(matches.filter((m) => m.status === 'ready'));
+	const picked = $derived(ready.find((m) => m.id === page.url.searchParams.get('id')) ?? ready[0]);
+	const data = $derived(picked ? getAnalysis(picked.id) : null);
 	const m = $derived(data?.match);
 
 	const has = $derived(data ? {
@@ -361,7 +362,9 @@
 	]));
 
 	function pick(e) {
-		goto(resolve('/analysis') + `?id=${e.currentTarget.value}`, { replaceState: true, noScroll: true });
+		const url = new URL(page.url);
+		url.searchParams.set('id', e.currentTarget.value);
+		goto(url.pathname + url.search, { replaceState: true, noScroll: true });
 	}
 
 	function pickPlayer(ids) {
