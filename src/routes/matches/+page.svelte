@@ -28,14 +28,6 @@
 	const m = $derived(matches.find((x) => x.id === id) ?? ready[0]);
 	const data = $derived(analysisFor(m.status === 'ready' ? m.id : ready[0].id));
 
-	const tabs = [
-		['summary', 'Summary'],
-		['shots', 'Shots'],
-		['court', 'Court'],
-		['rallies', 'Rallies']
-	];
-	const tab = $derived(tabs.some(([t]) => t === page.url.searchParams.get('tab')) ? page.url.searchParams.get('tab') : 'summary');
-
 	let current = $state(0);
 	let hidden = $state(new Set());
 	$effect(() => {
@@ -159,22 +151,7 @@
 	);
 
 	function open(next) {
-		goto(resolve('/matches') + `?id=${next}&tab=${tab}`, { replaceState: true, noScroll: true, keepFocus: true });
-	}
-
-	function setTab(next) {
-		const url = new URL(page.url);
-		url.searchParams.set('tab', next);
-		goto(url.pathname + url.search, { replaceState: true, noScroll: true, keepFocus: true });
-	}
-
-	function tabKeys(e) {
-		const i = tabs.findIndex(([t]) => t === tab);
-		const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-		if (!step) return;
-		const next = tabs[(i + step + tabs.length) % tabs.length][0];
-		setTab(next);
-		document.getElementById(`tab-${next}`)?.focus();
+		goto(resolve('/matches') + `?id=${next}`, { replaceState: true, noScroll: true, keepFocus: true });
 	}
 
 	function toggle(type) {
@@ -298,18 +275,11 @@
 				</div>
 			</header>
 
-			<div class="tabs" role="tablist" aria-label="Analysis views">
-				{#each tabs as [t, name]}
-					<button type="button" role="tab" id="tab-{t}" aria-selected={tab === t} aria-controls="panel"
-						tabindex={tab === t ? 0 : -1} onclick={() => setTab(t)} onkeydown={tabKeys}>{name}</button>
-				{/each}
-			</div>
-
-			<div id="panel" role="tabpanel" aria-labelledby="tab-{tab}">
-				{#if tab === 'summary'}
+			<section class="group" aria-labelledby="sec-summary">
+				<h3 class="group-title" id="sec-summary">Summary</h3>
 					<section class="card score">
 						<div class="scoreline">
-							<h2>Rallies won</h2>
+							<h4>Rallies won</h4>
 							<div class="nums">
 								<div><b class="num">{data.h2h.near.won}</b><span><i class="dot you"></i>You</span></div>
 								<span class="colon">:</span>
@@ -331,7 +301,7 @@
 					<div class="split">
 						<section class="card pad">
 							<div class="row">
-								<h2>Match momentum</h2>
+								<h4>Match momentum</h4>
 								<div class="key"><span><i class="dot you"></i>You</span><span><i class="dot opp"></i>Opponent</span></div>
 							</div>
 							<p class="sub">Rallies won in each 5-minute stretch</p>
@@ -340,14 +310,14 @@
 
 						<div class="stack-col">
 							<section class="card pad">
-								<h2>What stood out</h2>
+								<h4>What stood out</h4>
 								<ul class="notes">
 									{#each notes as n}<li>{n}</li>{/each}
 								</ul>
 							</section>
 							<section class="card pad">
 								<div class="row">
-									<h2>Head to head</h2>
+									<h4>Head to head</h4>
 									<div class="key"><span><i class="dot you"></i>You</span><span><i class="dot opp"></i>Opp</span></div>
 								</div>
 								<div class="h2h">
@@ -365,11 +335,14 @@
 							</section>
 						</div>
 					</div>
-				{:else if tab === 'shots'}
+			</section>
+
+			<section class="group" aria-labelledby="sec-shots">
+				<h3 class="group-title" id="sec-shots">Shots</h3>
 					<div class="split">
 						<div class="stack-col">
 							<section class="card pad">
-								<h2>Shot mix</h2>
+								<h4>Shot mix</h4>
 								<p class="sub">Share of each player's shots by type</p>
 								<div class="legend">
 									{#each SHOT_TYPES as t}<span><i class="sw" style="background: var(--color-{t})"></i>{label[t]}</span>{/each}
@@ -378,14 +351,14 @@
 							</section>
 
 							<section class="card pad">
-								<h2>Rally length</h2>
+								<h4>Rally length</h4>
 								<p class="sub">Number of rallies by shots per rally</p>
 								<Chart options={lengthChart} height={200} label="Number of rallies by shots per rally" />
 							</section>
 						</div>
 
 						<section class="card pad">
-							<h2>Ball bounces</h2>
+							<h4>Ball bounces</h4>
 							<p class="sub">Tap a shot type to hide it</p>
 							<div class="legend">
 								{#each SHOT_TYPES as t}
@@ -405,17 +378,20 @@
 							</svg>
 						</section>
 					</div>
-				{:else if tab === 'court'}
+			</section>
+
+			<section class="group" aria-labelledby="sec-court">
+				<h3 class="group-title" id="sec-court">Court</h3>
 					<div class="split">
 						<div class="stack-col">
 							<section class="card pad">
-								<h2>Shot depth</h2>
+								<h4>Shot depth</h4>
 								<p class="sub">Where each player's rally balls landed</p>
 								<Chart options={depthChart} height={112} label="Where each player's rally balls landed" />
 							</section>
 
 							<section class="card pad">
-								<h2>Movement</h2>
+								<h4>Movement</h4>
 								<dl class="rows">
 									<div><dt><i class="dot you"></i>You covered</dt><dd class="num">{data.summary.distance.near} km</dd></div>
 									<div><dt><i class="dot opp"></i>Opponent covered</dt><dd class="num">{data.summary.distance.far} km</dd></div>
@@ -425,7 +401,7 @@
 						</div>
 
 						<section class="card pad">
-							<h2>Court position</h2>
+							<h4>Court position</h4>
 							<p class="sub">Where each player spent the match</p>
 							<svg class="court" viewBox="-1.5 -1.5 {COURT.w + 3} {COURT.l + 3}" role="img" aria-label="Position heatmap for both players">
 								<defs>
@@ -446,7 +422,10 @@
 							<div class="key centered"><span><i class="dot opp"></i>Opponent (far side)</span><span><i class="dot you"></i>You (near side)</span></div>
 						</section>
 					</div>
-				{:else}
+			</section>
+
+			<section class="group" aria-labelledby="sec-rallies">
+				<h3 class="group-title" id="sec-rallies">Rallies</h3>
 					<div class="split wide-main">
 						<div class="stack-col">
 							<section class="card video">
@@ -481,7 +460,7 @@
 							</section>
 
 							<section class="card pad quality">
-								<h2>Tracking quality</h2>
+								<h4>Tracking quality</h4>
 								<p class="sub">How much of the video the models could read</p>
 								<div class="meters">
 									{#each [['Ball found', data.quality.ball], ['You tracked', data.quality.near], ['Opp tracked', data.quality.far], ['Hits detected', data.quality.hits]] as [k, v]}
@@ -497,7 +476,7 @@
 
 						<section class="card rallies">
 							<div class="row pad-x">
-								<h2>Rallies</h2>
+								<h4>Rallies</h4>
 								<span class="meta num">{data.rallies.length} total</span>
 							</div>
 							<div class="table-wrap" bind:this={list}>
@@ -520,8 +499,7 @@
 							</div>
 						</section>
 					</div>
-				{/if}
-			</div>
+			</section>
 		{/if}
 	</div>
 </div>
@@ -728,7 +706,7 @@
 		justify-content: space-between;
 		color: var(--color-ink);
 	}
-	h2 {
+	h4 {
 		font-size: 16px;
 		font-weight: 500;
 	}
@@ -756,38 +734,21 @@
 		justify-content: space-between;
 		gap: 10px;
 	}
-	.tabs {
-		display: flex;
-		gap: 4px;
-		border-bottom: 1px solid var(--color-line);
-		overflow-x: auto;
-	}
-	.tabs button {
-		min-height: 44px;
-		padding: 0 16px;
-		border-bottom: 2px solid transparent;
-		margin-bottom: -1px;
-		color: var(--color-ink-3);
-		font-size: 15px;
-		cursor: pointer;
-		white-space: nowrap;
-	}
-	.tabs button:hover {
-		color: var(--color-ink);
-	}
-	.tabs button[aria-selected='true'] {
-		border-color: var(--color-clay);
-		color: var(--color-ink);
-		font-weight: 500;
-	}
-	.tabs button:focus-visible {
-		outline-offset: -2px;
-	}
-	#panel {
+	.group {
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
-		padding-top: 4px;
+		scroll-margin-top: 16px;
+	}
+	.group + .group {
+		margin-top: 20px;
+		padding-top: 24px;
+		border-top: 1px solid var(--color-line);
+	}
+	.group-title {
+		font-size: 20px;
+		font-weight: 500;
+		letter-spacing: -0.01em;
 	}
 
 	.split {
@@ -1234,9 +1195,6 @@
 		}
 		.meters {
 			grid-template-columns: 1fr;
-		}
-		.tabs button {
-			padding: 0 12px;
 		}
 	}
 </style>
