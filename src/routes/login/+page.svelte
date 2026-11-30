@@ -132,7 +132,7 @@
 		box-sizing: content-box;
 	}
 	.google:hover {
-		background: #2a332a;
+		background: var(--color-green-800);
 	}
 	.google:disabled {
 		cursor: wait;

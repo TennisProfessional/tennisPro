@@ -94,9 +94,12 @@
 		justify-content: space-between;
 		gap: 16px;
 		padding: 14px 24px 14px 26px;
-		border-bottom: 1px solid var(--color-line);
+		border-radius: 10px 10px 0 0;
+		background: var(--color-page);
+		color: var(--color-cream);
 	}
 	.brand {
+		--color-green-700: var(--color-clay);
 		display: inline-flex;
 		align-items: center;
 		gap: 10px;
@@ -115,8 +118,8 @@
 		width: 36px;
 		height: 36px;
 		border-radius: 50%;
-		background: var(--color-green-100);
-		color: var(--color-green-800);
+		background: var(--color-cream);
+		color: var(--color-ink);
 		font-size: 13px;
 		font-weight: 600;
 		object-fit: cover;
@@ -127,15 +130,15 @@
 		width: 36px;
 		height: 36px;
 		border-radius: 6px;
-		color: var(--color-ink-3);
+		color: var(--color-tan);
 		cursor: pointer;
 	}
 	.signout:hover {
-		background: var(--color-surface);
-		color: var(--color-ink);
+		background: #2a5a3c;
+		color: var(--color-cream);
 	}
 	.upload:focus-within {
-		outline: 2px solid var(--color-clay);
+		outline: 2px solid var(--color-cream);
 		outline-offset: 2px;
 	}
 	.rail {
@@ -144,6 +147,7 @@
 		gap: 6px;
 		padding: 18px 10px;
 		border-right: 1px solid var(--color-line);
+		background: var(--color-rail);
 	}
 	.rail a {
 		display: flex;
@@ -188,6 +192,7 @@
 		}
 		.top {
 			padding: 12px 16px;
+			border-radius: 0;
 		}
 		.upload span {
 			display: none;
@@ -205,7 +210,7 @@
 			padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
 			border-top: 1px solid var(--color-line);
 			border-right: 0;
-			background: var(--color-canvas);
+			background: var(--color-rail);
 		}
 		main {
 			padding: 18px 16px 28px;

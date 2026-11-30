@@ -2,35 +2,39 @@
 @plugin '@tailwindcss/forms';
 
 @theme static {
-	--color-page: #e9ebe8;
-	--color-canvas: #ffffff;
-	--color-surface: #f4f5f3;
-	--color-surface-2: #e9ece6;
-	--color-line: #e1e4de;
+	--color-page: #1e482f;
+	--color-canvas: #f6f1e5;
+	--color-surface: #ebe3d1;
+	--color-surface-2: #e0d5be;
+	--color-line: #d6c9ae;
 
-	--color-ink: #131a13;
-	--color-ink-2: #4a524a;
-	--color-ink-3: #5f675e;
+	--color-ink: #1e482f;
+	--color-ink-2: #46584a;
+	--color-ink-3: #69705f;
 
-	--color-green-700: #2a8414;
-	--color-green-800: #1f6a0d;
-	--color-green-500: #4caf1f;
-	--color-green-300: #a9dc86;
-	--color-green-100: #e6f4dc;
+	--color-green-800: #153522;
+	--color-green-700: #1e482f;
+	--color-green-500: #2f6a45;
+	--color-green-300: #d2b89b;
+	--color-green-100: #e9dcc7;
 
-	--color-clay: #c4562c;
-	--color-clay-dark: #a8461f;
-	--color-clay-100: #f8e4d9;
+	--color-tan: #d2b89b;
+	--color-cream: #f0ebdd;
+	--color-rail: #e9e0cc;
 
-	--color-you: #3f9e1d;
-	--color-opp: #2f5a9e;
+	--color-clay: #a34f2a;
+	--color-clay-dark: #85401f;
+	--color-clay-100: #f3e0d4;
 
-	--color-forehand: #c2571f;
+	--color-you: #1e482f;
+	--color-opp: #a34f2a;
+
+	--color-forehand: #0f86a8;
 	--color-backhand: #7b52ab;
 	--color-serve: #9a7b16;
 	--color-volley: #c23f78;
 
-	--color-court: #dfe6da;
+	--color-court: #e3d4b8;
 
 	--font-sans: 'Onest', ui-sans-serif, system-ui, sans-serif;
 }

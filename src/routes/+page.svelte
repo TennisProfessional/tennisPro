@@ -40,9 +40,9 @@
 			max: 100,
 			tickInterval: 25,
 			labels: { format: '{value}%' },
-			plotLines: [{ value: 50, color: '#b9bfb5', dashStyle: 'Dash', width: 1, zIndex: 3, label: { text: 'Even', align: 'right', x: -2, style: { color: '#5f675e', fontSize: '11px' } } }]
+			plotLines: [{ value: 50, color: '#b3a88f', dashStyle: 'Dash', width: 1, zIndex: 3, label: { text: 'Even', align: 'right', x: -2, style: { color: '#69705f', fontSize: '11px' } } }]
 		},
-		plotOptions: { column: { maxPointWidth: 64, dataLabels: { enabled: true, format: '{y:.0f}%', style: { color: '#4a524a', fontSize: '12px', fontWeight: '400', textOutline: 'none' } } } },
+		plotOptions: { column: { maxPointWidth: 64, dataLabels: { enabled: true, format: '{y:.0f}%', style: { color: '#46584a', fontSize: '12px', fontWeight: '400', textOutline: 'none' } } } },
 		tooltip: {
 			headerFormat: '',
 			valueSuffix: '%',

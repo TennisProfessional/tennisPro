@@ -68,9 +68,9 @@
 		you: token('--color-you'),
 		opp: token('--color-opp'),
 		green: token('--color-green-500'),
-		greens: [token('--color-green-100'), token('--color-green-300'), token('--color-green-700')],
-		blues: ['#dbe4f3', '#9fb5da', token('--color-opp')],
-		axis: '#b9bfb5'
+		greens: ['#dbe5d4', '#86a88f', token('--color-you')],
+		clays: ['#f1dccf', '#d59878', token('--color-opp')],
+		axis: '#b3a88f'
 	};
 	const dot = (color) => `<span style="color:${color}">●</span>`;
 	const stackLabel = { enabled: true, style: { fontSize: '11px', fontWeight: '500', textOutline: 'none' } };
@@ -104,7 +104,7 @@
 		chart: { type: 'column' },
 		xAxis: {
 			categories: data.lengths.map((_, i) => (i === 9 ? '10+' : String(i + 1))),
-			title: { text: 'Shots per rally', style: { color: '#5f675e', fontSize: '11px' } }
+			title: { text: 'Shots per rally', style: { color: '#69705f', fontSize: '11px' } }
 		},
 		yAxis: { allowDecimals: false },
 		tooltip: {
@@ -118,9 +118,9 @@
 	function stackChart(segments, valueOf, colorOf, labelOf) {
 		return {
 			chart: { type: 'bar' },
-			xAxis: { categories: ['You', 'Opponent'], lineWidth: 0, labels: { style: { color: '#4a524a', fontSize: '13px' } } },
+			xAxis: { categories: ['You', 'Opponent'], lineWidth: 0, labels: { style: { color: '#46584a', fontSize: '13px' } } },
 			yAxis: { visible: false, reversedStacks: false, max: 100 },
-			plotOptions: { bar: { stacking: 'percent', pointWidth: 22, borderRadius: 4, borderColor: '#f4f5f3', borderWidth: 2 } },
+			plotOptions: { bar: { stacking: 'percent', pointWidth: 22, borderRadius: 4, borderColor: '#ebe3d1', borderWidth: 2 } },
 			tooltip: {
 				pointFormatter() {
 					return `${dot(this.color)} ${this.series.name} ${Math.round(this.percentage)}%`;
@@ -144,7 +144,7 @@
 	);
 
 	const depthChart = $derived(
-		stackChart(['short', 'mid', 'deep'], (side, z) => data.depth[side][z], (side, _, i) => (side === 'near' ? c.greens : c.blues)[i],
+		stackChart(['short', 'mid', 'deep'], (side, z) => data.depth[side][z], (side, _, i) => (side === 'near' ? c.greens : c.clays)[i],
 			function () {
 				return `${this.series.name} ${Math.round(this.percentage)}%`;
 			})
@@ -1014,7 +1014,7 @@
 		top: 7px;
 		bottom: 7px;
 		border-radius: 2px;
-		background: #e8b9a1;
+		background: #dcb39d;
 	}
 	.tseg.on {
 		top: 3px;
