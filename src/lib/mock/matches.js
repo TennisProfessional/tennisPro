@@ -1,3 +1,10 @@
+import ball from '$lib/analysis/test-clip-1.json';
+import { fillFromVideo } from '$lib/analysis/videoRecords.js';
+import demoClip from '$lib/analysis/demo/demo-clip.json';
+import demoTwo from '$lib/analysis/demo/demo-2.json';
+import { buildCharts } from '$lib/analysis/charts.js';
+import { demo } from '$lib/analysis/demo.svelte.js';
+
 export const SHOT_TYPES = ['forehand', 'backhand', 'serve', 'volley'];
 export const COURT = { w: 10.97, l: 23.77 };
 
@@ -9,14 +16,7 @@ function rng(seed) {
 	};
 }
 
-export const matches = [
-	{ id: 'm6', title: 'Practice set vs. Daniel', date: '2026-11-14', duration: 3120, surface: 'Hard', status: 'processing', progress: 0.42 },
-	{ id: 'm5', title: 'Club ladder — Round 3', date: '2026-11-09', duration: 4380, surface: 'Hard', status: 'ready' },
-	{ id: 'm4', title: 'Serve drills', date: '2026-11-02', duration: 1260, surface: 'Clay', status: 'ready' },
-	{ id: 'm3', title: 'Doubles warm-up', date: '2026-10-26', duration: 2040, surface: 'Hard', status: 'queued' },
-	{ id: 'm2', title: 'UF rec league — Week 4', date: '2026-10-19', duration: 5220, surface: 'Hard', status: 'ready' },
-	{ id: 'm1', title: 'HPG test clip', date: '2026-10-26', duration: 180, surface: 'Hard', status: 'ready' }
-];
+export const matches = [];
 
 export function analysisFor(id) {
 	const match = matches.find((m) => m.id === id) ?? matches.find((m) => m.status === 'ready');
@@ -124,4 +124,64 @@ export function clock(s) {
 	const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = Math.floor(s % 60);
 	const mm = String(m).padStart(h ? 2 : 1, '0'), ss = String(sec).padStart(2, '0');
 	return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+const duration = ball.total_frames / ball.fps;
+const testClip1 = { id: 'test-clip-1', title: 'Test clip 1', date: '2026-11-27', duration, surface: 'Hard', status: 'ready' };
+const demoCharts = {};
+
+export function getMatches() {
+	return demo.on ? [testClip1, demoClip.match, demoTwo.match] : [];
+}
+
+export function getAnalysis(id) {
+	if (!demo.on) {
+		return null;
+	}
+	if (!demoCharts[id]) {
+		if (id === testClip1.id) {
+			demoCharts[id] = buildCharts(fillFromVideo({ match: testClip1 }, ball));
+		}
+		if (id === demoClip.match.id) {
+			demoCharts[id] = buildCharts(demoClip);
+		}
+		if (id === demoTwo.match.id) {
+			demoCharts[id] = buildCharts(demoTwo);
+		}
+	}
+	return demoCharts[id] ?? null;
+}
+
+const demoPlayers = [
+	{ id: 'demo-player-1', name: 'Alex Rivera', matches: [demoClip.match.id] },
+	{ id: 'demo-player-2', name: 'Sam Lee', matches: [demoTwo.match.id] }
+];
+
+export function getDemoPlayers() {
+	return demo.on ? demoPlayers : [];
+}
+
+export function getPlayerStats(playerId) {
+	const player = getDemoPlayers().find((p) => p.id === playerId);
+	if (!player) {
+		return null;
+	}
+	const charts = player.matches.map((id) => getAnalysis(id));
+	const won = charts.map((c) => (c.players.near.won === null ? null : (c.players.near.won / c.summary.rallies) * 100));
+	return {
+		won: average(won, 0),
+		firstServe: average(charts.map((c) => c.h2h.near.firstServe), 0),
+		winners: average(charts.map((c) => c.h2h.near.winners), 0),
+		unforced: average(charts.map((c) => c.h2h.near.unforced), 0),
+		avgRally: average(charts.map((c) => c.summary.avgRally), 1),
+		trend: won.includes(null) ? null : won.map((v) => Math.round(v))
+	};
+}
+
+function average(values, places) {
+	if (values.length === 0 || values.includes(null)) {
+		return null;
+	}
+	const mean = values.reduce((a, b) => a + b, 0) / values.length;
+	return +mean.toFixed(places);
 }

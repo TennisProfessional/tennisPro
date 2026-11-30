@@ -2,13 +2,20 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { isNewUser, session, signOutUser } from '$lib/auth.svelte.js';
-	import Icon from '$lib/ui/Icon.svelte';
-	import Logo from '$lib/ui/Logo.svelte';
-	import { uploadFromInput } from '$lib/stores/videos.svelte.js';
+	import { isNewUser, session } from '$lib/auth.svelte.js';
 	import './layout.css';
+	import { signOutUser } from '$lib/auth.svelte.js';
+	import { demo, toggleDemo } from '$lib/analysis/demo.svelte.js';
+	import Logo from '$lib/Logo.svelte';
 
 	let { children } = $props();
+
+	const isCoach = $derived(session.profile?.role === 'coach');
+	const links = $derived(isCoach
+		? [['/', 'Dashboard'], ['/players', 'Players'], ['/library', 'Library'], ['/analysis', 'Analysis'], ['/compare', 'Compare']]
+		: [['/', 'Dashboard'], ['/overview', 'Overview'], ['/library', 'Library'], ['/analysis', 'Analysis']]);
+	let menuOpen = $state(false);
+	const onHome = $derived(page.route.id === '/');
 
 	const gates = ['/login', '/newusercreation'];
 	const gate = $derived(!session.user ? '/login' : isNewUser() ? '/newusercreation' : null);
@@ -23,197 +30,133 @@
 		else if (!gate && gates.includes(page.route.id)) goto(resolve('/'));
 	});
 
-	const nav = [
-		{ href: '/', label: 'Overview', icon: 'home' },
-		{ href: '/matches', label: 'Matches', icon: 'film' }
-	];
-
-	const name = $derived(session.user?.displayName ?? '');
-	const initials = $derived(name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase());
+	function closeMenu(e) {
+		if (!e.target.closest('.profile')) {
+			menuOpen = false;
+		}
+	}
 </script>
 
+<svelte:window onclick={closeMenu} />
+
 <svelte:head>
-	<link rel="preconnect" href="https://fonts.googleapis.com" />
-	<link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet" />
+	<link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet"/>
 </svelte:head>
 
-{#if gates.includes(page.route.id)}
-	{#if allowed}{@render children()}{/if}
-{:else}
-	<div class="app">
-		<header class="top">
-			<a class="brand" href={resolve('/')}><Logo />TennisPro</a>
-			{#if session.user}
-				<div class="who">
-					<label class="btn btn-accent upload">
-						<input class="sr-file" type="file" accept=".mp4,video/mp4" onchange={uploadFromInput} />
-						<Icon name="upload" size={18} />
-						<span>Upload match</span>
-					</label>
-					{#if session.user.photoURL}
-						<img class="avatar" src={session.user.photoURL} alt="" referrerpolicy="no-referrer" />
-					{:else}
-						<span class="avatar" aria-hidden="true">{initials}</span>
-					{/if}
-					<button class="signout" type="button" onclick={signOutUser} aria-label="Sign out" title="Sign out">
-						<Icon name="logout" size={18} />
-					</button>
-				</div>
-			{/if}
-		</header>
+<div class="flex min-h-screen flex-col {onHome ? 'text-zinc-900' : 'text-[var(--ink)]'}">
+	{#if page.route.id !== '/login'}
+	<nav class="navbar relative flex items-center justify-between px-6 py-3">
+		<a href={resolve('/')} aria-label="TennisPro home"><Logo /></a>
 
-		<nav class="rail" aria-label="Main">
-			{#each nav as n}
-				<a href={resolve(n.href)} aria-current={page.route.id === n.href ? 'page' : undefined}>
-					<span class="ico"><Icon name={n.icon} /></span>
-					{n.label}
-				</a>
+		<ul class="app-header absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-8">
+			{#each links as [href, label] (href)}
+				<li><a href={resolve(href)} class:on={page.route.id === href}>{label}</a></li>
 			{/each}
-		</nav>
+		</ul>
 
-		<main>
-			{#if allowed}{@render children()}{/if}
-		</main>
-	</div>
-{/if}
+		{#if session.user}
+			<div class="profile relative flex items-center gap-3">
+				{#if isCoach}
+					<span class="tag" style="background: var(--surface); color: var(--muted);">Coach</span>
+				{/if}
+				<button type="button" aria-label="Profile menu" aria-expanded={menuOpen} class="flex cursor-pointer items-center gap-1" onclick={() => (menuOpen = !menuOpen)}>
+					{#if session.user.photoURL}
+						<img src={session.user.photoURL} class="h-8 w-8 rounded-full object-cover" alt="" referrerpolicy="no-referrer"/>
+					{:else}
+						<span class="flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium" style="background: var(--surface);">{(session.user.displayName || '?').charAt(0).toUpperCase()}</span>
+					{/if}
+					<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" /></svg>
+				</button>
+				{#if menuOpen}
+					<div class="profile-menu">
+						<a href={resolve('/settings')} onclick={() => (menuOpen = false)}>Account settings</a>
+						<button type="button" class="demo-row" role="switch" aria-checked={demo.on} onclick={toggleDemo}>Demo<span class="switch" class:on={demo.on}></span></button>
+					</div>
+				{/if}
+				<button type="button" onclick={signOutUser} class="signout app-header cursor-pointer">Sign out</button>
+			</div>
+		{/if}
+	</nav>
+	{/if}
+
+	<main class="flex w-full flex-1 flex-col py-4" style="padding-inline: var(--page);">
+		{#if allowed}
+			{@render children()}
+		{/if}
+	</main>
+</div>
 
 <style>
-	.app {
-		display: grid;
-		grid-template-columns: 84px minmax(0, 1fr);
-		grid-template-rows: auto 1fr;
-		min-height: calc(100vh - 24px);
-		margin: 12px;
-		border-radius: 10px;
-		background: var(--color-canvas);
+	.navbar {
+		border-bottom: 1px solid rgb(255 255 255 / 0.2);
+		color: var(--cream);
 	}
-	.top {
-		grid-column: 1 / -1;
+	.navbar .app-header {
+		font-family: 'Inter', sans-serif;
+	}
+	.navbar a.on {
+		font-weight: 700;
+	}
+	.signout:hover {
+		color: #fff;
+	}
+	.profile-menu {
+		position: absolute;
+		top: calc(100% + 8px);
+		right: 0;
+		z-index: 20;
+		width: 250px;
+		padding: 6px;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		background: var(--white);
+		box-shadow: 0 12px 32px rgb(30 72 47 / 0.14);
+	}
+	.profile-menu a,
+	.profile-menu button {
+		display: block;
+		width: 100%;
+		padding: 8px 10px;
+		border-radius: 5px;
+		font-size: 14px;
+		text-align: left;
+		color: var(--ink);
+		cursor: pointer;
+	}
+	.profile-menu a:hover,
+	.profile-menu button:hover {
+		background: var(--surface);
+	}
+	.profile-menu .demo-row {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 16px;
-		padding: 14px 24px 14px 26px;
-		border-radius: 10px 10px 0 0;
-		background: var(--color-page);
-		color: var(--color-cream);
 	}
-	.brand {
-		--color-green-700: var(--color-clay);
-		display: inline-flex;
-		align-items: center;
-		gap: 10px;
-		font-size: 18px;
-		font-weight: 600;
-		letter-spacing: -0.01em;
+	.switch {
+		position: relative;
+		flex: none;
+		width: 40px;
+		height: 22px;
+		border-radius: 999px;
+		background: var(--line);
+		transition: background 0.2s;
 	}
-	.who {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-	}
-	.avatar {
-		display: grid;
-		place-items: center;
-		width: 36px;
-		height: 36px;
+	.switch::after {
+		content: '';
+		position: absolute;
+		top: 2px;
+		left: 2px;
+		width: 18px;
+		height: 18px;
 		border-radius: 50%;
-		background: var(--color-cream);
-		color: var(--color-ink);
-		font-size: 13px;
-		font-weight: 600;
-		object-fit: cover;
+		background: var(--white);
+		transition: transform 0.2s;
 	}
-	.signout {
-		display: grid;
-		place-items: center;
-		width: 36px;
-		height: 36px;
-		border-radius: 6px;
-		color: var(--color-tan);
-		cursor: pointer;
+	.switch.on {
+		background: var(--sage);
 	}
-	.signout:hover {
-		background: #2a5a3c;
-		color: var(--color-cream);
-	}
-	.upload:focus-within {
-		outline: 2px solid var(--color-cream);
-		outline-offset: 2px;
-	}
-	.rail {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		padding: 18px 10px;
-		border-right: 1px solid var(--color-line);
-		background: var(--color-rail);
-	}
-	.rail a {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 5px;
-		padding: 6px 0;
-		color: var(--color-ink-3);
-		font-size: 12px;
-	}
-	.ico {
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 36px;
-		border-radius: 6px;
-		transition: background-color 0.15s;
-	}
-	.rail a:hover .ico {
-		background: var(--color-surface);
-	}
-	.rail a[aria-current='page'] {
-		color: var(--color-ink);
-		font-weight: 500;
-	}
-	.rail a[aria-current='page'] .ico {
-		background: var(--color-ink);
-		color: #fff;
-	}
-	main {
-		min-width: 0;
-		padding: 24px 28px 40px;
-	}
-
-	@media (max-width: 760px) {
-		.app {
-			display: block;
-			min-height: 100vh;
-			margin: 0;
-			border-radius: 0;
-			padding-bottom: calc(68px + env(safe-area-inset-bottom));
-		}
-		.top {
-			padding: 12px 16px;
-			border-radius: 0;
-		}
-		.upload span {
-			display: none;
-		}
-		.upload {
-			width: 40px;
-			padding: 0;
-		}
-		.rail {
-			position: fixed;
-			inset: auto 0 0;
-			z-index: 40;
-			flex-direction: row;
-			justify-content: space-around;
-			padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-			border-top: 1px solid var(--color-line);
-			border-right: 0;
-			background: var(--color-rail);
-		}
-		main {
-			padding: 18px 16px 28px;
-		}
+	.switch.on::after {
+		transform: translateX(18px);
 	}
 </style>
