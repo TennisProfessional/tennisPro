@@ -45,12 +45,13 @@
 		plotOptions: { column: { maxPointWidth: 64, dataLabels: { enabled: true, format: '{y:.0f}%', style: { color: '#4a524a', fontSize: '12px', fontWeight: '400', textOutline: 'none' } } } },
 		tooltip: {
 			headerFormat: '',
+			valueSuffix: '%',
 			pointFormat: '<b style="color:#fff">{point.name}</b><br/>{point.y:.0f}% of rallies<br/>{point.category}'
 		},
 		series: [{
 			name: 'Rallies won',
 			data: done.map((m) => ({
-				y: m.winPct * 100,
+				y: Math.round(m.winPct * 1000) / 10,
 				name: m.title,
 				color: token(m === latest ? '--color-clay' : '--color-green-300')
 			}))

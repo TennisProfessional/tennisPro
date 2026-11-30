@@ -133,11 +133,12 @@
 				pointFormatter() {
 					return `${dot(this.color)} ${this.series.name} ${Math.round(this.percentage)}%`;
 				},
-				headerFormat: '<b style="color:#fff">{point.key}</b><br/>'
+				headerFormat: '<b style="color:#fff">{point.key}</b><br/>',
+				valueSuffix: '%'
 			},
 			series: segments.map((s, i) => ({
 				name: label[s] ?? s[0].toUpperCase() + s.slice(1),
-				data: ['near', 'far'].map((side) => ({ y: valueOf(side, s), color: colorOf(side, s, i) })),
+				data: ['near', 'far'].map((side) => ({ y: Math.round(valueOf(side, s) * 1000) / 10, color: colorOf(side, s, i) })),
 				dataLabels: { ...stackLabel, formatter: labelOf }
 			}))
 		};
