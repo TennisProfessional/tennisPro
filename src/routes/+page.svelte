@@ -1,8 +1,8 @@
 <script>
 	import { resolve } from '$app/paths';
 	import Frame from '$lib/analysis/Frame.svelte';
-	import Tooltip from '$lib/analysis/Tooltip.svelte';
-	import { hideTip, showTip } from '$lib/analysis/tip.svelte.js';
+	import Chart from '$lib/analysis/Chart.svelte';
+	import { token } from '$lib/analysis/highcharts.js';
 	import Icon from '$lib/ui/Icon.svelte';
 	import { uploadFromInput } from '$lib/stores/videos.svelte.js';
 	import { analysisFor, clock, matches } from '$lib/mock/matches.js';
@@ -31,13 +31,36 @@
 	}
 	const day = (d, opts = { month: 'short', day: 'numeric' }) => new Date(d + 'T12:00').toLocaleDateString(undefined, opts);
 	const pct = (v) => `${Math.round(v * 100)}%`;
+
+	const trendChart = {
+		chart: { type: 'column' },
+		xAxis: { categories: done.map((m) => day(m.date)) },
+		yAxis: {
+			min: 0,
+			max: 100,
+			tickInterval: 25,
+			labels: { format: '{value}%' },
+			plotLines: [{ value: 50, color: '#b9bfb5', dashStyle: 'Dash', width: 1, zIndex: 3, label: { text: 'Even', align: 'right', x: -2, style: { color: '#5f675e', fontSize: '11px' } } }]
+		},
+		plotOptions: { column: { maxPointWidth: 64, dataLabels: { enabled: true, format: '{y:.0f}%', style: { color: '#4a524a', fontSize: '12px', fontWeight: '400', textOutline: 'none' } } } },
+		tooltip: {
+			headerFormat: '',
+			pointFormat: '<b style="color:#fff">{point.name}</b><br/>{point.y:.0f}% of rallies<br/>{point.category}'
+		},
+		series: [{
+			name: 'Rallies won',
+			data: done.map((m) => ({
+				y: m.winPct * 100,
+				name: m.title,
+				color: token(m === latest ? '--color-clay' : '--color-green-300')
+			}))
+		}]
+	};
 </script>
 
 <svelte:head>
 	<title>Overview · TennisPro</title>
 </svelte:head>
-
-<Tooltip />
 
 <div class="head">
 	<div>
@@ -62,7 +85,7 @@
 					<div><dt>Shots</dt><dd class="num">{latest.a.summary.shots}</dd></div>
 					<div><dt>Top serve</dt><dd class="num">{latest.a.summary.serveSpeed}<small>km/h</small></dd></div>
 				</dl>
-				<a class="btn btn-quiet open" href="{resolve('/analysis')}?id={latest.id}">Open analysis <Icon name="arrow" size={16} /></a>
+				<a class="btn btn-quiet open" href="{resolve('/matches')}?id={latest.id}">Open analysis <Icon name="arrow" size={16} /></a>
 			</div>
 		</section>
 
@@ -71,30 +94,17 @@
 				<h2 id="trend-h">Rallies won by match</h2>
 				<p class="meta">Share of rallies you won</p>
 			</div>
-			<div class="chart">
-				<div class="ref" style="bottom: 50%"><span>50%</span></div>
-				{#each done as m}
-					<div class="bcol" role="img" aria-label="{m.title}: {pct(m.winPct)} of rallies won"
-						onpointermove={(e) => showTip(e, m.title, [`${pct(m.winPct)} of rallies`, day(m.date)])}
-						onpointerleave={hideTip}>
-						<span class="val num">{pct(m.winPct)}</span>
-						<span class="bar" class:hi={m === latest} style="height: {m.winPct * 100}%"></span>
-					</div>
-				{/each}
-			</div>
-			<div class="xaxis">
-				{#each done as m}<span>{day(m.date)}</span>{/each}
-			</div>
+			<Chart options={trendChart} height={230} label="Share of rallies you won in each match" />
 		</section>
 
 		<section class="card" aria-labelledby="recent-h">
-			<div class="row pad-x"><h2 id="recent-h">Recent matches</h2><a class="link" href={resolve('/library')}>View library</a></div>
+			<div class="row pad-x"><h2 id="recent-h">Recent matches</h2><a class="link" href={resolve('/matches')}>All matches</a></div>
 			<table>
 				<thead><tr><th>Match</th><th>Date</th><th class="r">Length</th><th class="r">Rallies</th><th class="r">Won</th></tr></thead>
 				<tbody>
 					{#each [...done].reverse() as m}
 						<tr>
-							<td><a href="{resolve('/analysis')}?id={m.id}">{m.title}</a></td>
+							<td><a href="{resolve('/matches')}?id={m.id}">{m.title}</a></td>
 							<td>{day(m.date)}</td>
 							<td class="r num">{clock(m.duration)}</td>
 							<td class="r num">{m.a.summary.rallies}</td>
@@ -249,67 +259,6 @@
 		margin-top: 20px;
 	}
 
-	.chart {
-		position: relative;
-		display: flex;
-		align-items: flex-end;
-		gap: 18px;
-		height: 200px;
-		margin-top: 28px;
-		padding-left: 40px;
-		border-bottom: 1px solid var(--color-line);
-	}
-	.ref {
-		position: absolute;
-		inset-inline: 40px 0;
-		border-top: 1px dashed #c9cec5;
-	}
-	.ref span {
-		position: absolute;
-		right: calc(100% + 8px);
-		top: -9px;
-		color: var(--color-ink-3);
-		font-size: 12px;
-	}
-	.bcol {
-		position: relative;
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		justify-content: flex-end;
-		align-items: center;
-		height: 100%;
-	}
-	.bar {
-		width: min(100%, 64px);
-		border-radius: 5px 5px 0 0;
-		background: var(--color-green-300);
-		transition: background-color 0.15s;
-	}
-	.bar.hi {
-		background: var(--color-green-700);
-	}
-	.bcol:hover .bar {
-		background: var(--color-green-500);
-	}
-	.val {
-		margin-bottom: 6px;
-		color: var(--color-ink-2);
-		font-size: 13px;
-	}
-	.xaxis {
-		display: flex;
-		gap: 18px;
-		margin-top: 8px;
-		padding-left: 40px;
-		color: var(--color-ink-3);
-		font-size: 12px;
-		text-align: center;
-	}
-	.xaxis span {
-		flex: 1;
-	}
-
 	table {
 		width: 100%;
 		margin-bottom: 8px;
@@ -349,7 +298,7 @@
 	.add {
 		padding: 22px;
 		border-radius: 8px;
-		background: var(--color-green-700);
+		background: var(--color-clay);
 		color: #fff;
 	}
 	.add h2 {
@@ -363,10 +312,10 @@
 	.pick {
 		margin-top: 18px;
 		background: #fff;
-		color: var(--color-green-800);
+		color: var(--color-clay-dark);
 	}
 	.pick:hover {
-		background: var(--color-green-100);
+		background: var(--color-clay-100);
 	}
 	.pick:focus-within {
 		outline: 2px solid #fff;
@@ -391,7 +340,7 @@
 		display: block;
 		height: 100%;
 		border-radius: 3px;
-		background: var(--color-green-500);
+		background: var(--color-clay);
 	}
 	.totals {
 		margin-top: 6px;
@@ -438,10 +387,6 @@
 		th,
 		td {
 			padding-inline: 14px;
-		}
-		.chart,
-		.xaxis {
-			gap: 10px;
 		}
 	}
 </style>

@@ -18,6 +18,10 @@
 	--color-green-300: #a9dc86;
 	--color-green-100: #e6f4dc;
 
+	--color-clay: #c4562c;
+	--color-clay-dark: #a8461f;
+	--color-clay-100: #f8e4d9;
+
 	--color-you: #3f9e1d;
 	--color-opp: #2f5a9e;
 
@@ -94,6 +98,15 @@ p {
 
 .btn-primary:hover {
 	background: var(--color-green-800);
+}
+
+.btn-accent {
+	background: var(--color-clay);
+	color: #fff;
+}
+
+.btn-accent:hover {
+	background: var(--color-clay-dark);
 }
 
 .btn-quiet {

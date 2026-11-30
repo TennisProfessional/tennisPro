@@ -25,8 +25,7 @@
 
 	const nav = [
 		{ href: '/', label: 'Overview', icon: 'home' },
-		{ href: '/library', label: 'Library', icon: 'film' },
-		{ href: '/analysis', label: 'Analysis', icon: 'chart' }
+		{ href: '/matches', label: 'Matches', icon: 'film' }
 	];
 
 	const name = $derived(session.user?.displayName ?? '');
@@ -46,7 +45,7 @@
 			<a class="brand" href={resolve('/')}><Logo />TennisPro</a>
 			{#if session.user}
 				<div class="who">
-					<label class="btn btn-primary upload">
+					<label class="btn btn-accent upload">
 						<input class="sr-file" type="file" accept=".mp4,video/mp4" onchange={uploadFromInput} />
 						<Icon name="upload" size={18} />
 						<span>Upload match</span>
@@ -136,7 +135,7 @@
 		color: var(--color-ink);
 	}
 	.upload:focus-within {
-		outline: 2px solid var(--color-green-700);
+		outline: 2px solid var(--color-clay);
 		outline-offset: 2px;
 	}
 	.rail {
